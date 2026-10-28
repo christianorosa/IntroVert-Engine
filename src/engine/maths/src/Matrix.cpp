@@ -12,9 +12,9 @@ Matrix4x4::Matrix4x4()
 
 
 Matrix4x4::Matrix4x4(float r11, float r12, float r13, float r14,
-    float r21, float r22, float r23, float r24,
-    float r31, float r32, float r33, float r34,
-    float r41, float r42, float r43, float r44)
+                     float r21, float r22, float r23, float r24,
+                     float r31, float r32, float r33, float r34,
+                     float r41, float r42, float r43, float r44)
 {
     matrix[0] = r11;
     matrix[1] = r12;
@@ -724,25 +724,29 @@ void Matrix4x4::CreateViewMatrix(
     Vector3D up,
     Vector3D right)
 {
-    matrix[3] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[11] = 0.0f;
-    matrix[15] = 1.0f;
+    dir.Normalize();
+    up.Normalize();
+    right.Normalize();
 
     matrix[0] = right.x;
     matrix[4] = right.y;
     matrix[8] = right.z;
-    matrix[12] = right.Dot3(pos);
+    matrix[12] = -right.Dot3(pos);
 
     matrix[1] = up.x;
     matrix[5] = up.y;
     matrix[9] = up.z;
-    matrix[13] = up.Dot3(pos);
+    matrix[13] = -up.Dot3(pos);
 
     matrix[2] = dir.x;
     matrix[6] = dir.y;
     matrix[10] = dir.z;
-    matrix[14] = dir.Dot3(pos);
+    matrix[14] = -dir.Dot3(pos);
+
+    matrix[3] = 0.0f;
+    matrix[7] = 0.0f;
+    matrix[11] = 0.0f;
+    matrix[15] = 1.0f;
 }
 
 

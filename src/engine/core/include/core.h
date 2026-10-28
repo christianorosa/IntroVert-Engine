@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../input/include/Input.h"
 #include <windows.h>
 
 namespace Core

@@ -20,7 +20,7 @@ public:
     void RotateCamera(float angle, Vector3D& axis);
     void RotateCamera(float deltaX, float deltaY);
 
-    void SetPosition(Vector3D& pos) { m_pos = pos; }
+    void SetPosition(const Vector3D& pos) { m_pos = pos; }
     void SetLookDirection(Vector3D& at) { m_lookAt = at; }
     void SetUpDirection(Vector3D& up) { m_up = up; }
     void SetRightDirection(Vector3D& right) { m_right = right; }
