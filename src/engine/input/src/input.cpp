@@ -1,42 +1,63 @@
-#include "../include/input.h"
+#include "../include/Input.h"
+
 #include <windows.h>
 
 namespace Input
 {
-    static int s_mouseX = 0;
-    static int s_mouseY = 0;
-    static bool s_mousePressed = false;
-
-    void Init()
+    namespace
     {
-        s_mouseX = 0;
-        s_mouseY = 0;
-        s_mousePressed = false;
+        bool g_CurrentKeys[256] = {};
+        bool g_PreviousKeys[256] = {};
+    }
+
+    bool Init()
+    {
+        for (int key = 0; key < 256; ++key)
+        {
+            g_CurrentKeys[key] = false;
+            g_PreviousKeys[key] = false;
+        }
+
+        return true;
     }
 
     void Update()
     {
-        POINT p;
-        GetCursorPos(&p);
-
-        s_mouseX = p.x;
-        s_mouseY = p.y;
-
-        s_mousePressed = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        for (int key = 0; key < 256; ++key)
+        {
+            g_PreviousKeys[key] = g_CurrentKeys[key];
+            g_CurrentKeys[key] =
+                (GetAsyncKeyState(key) & 0x8000) != 0;
+        }
     }
 
-    int GetMouseX()
+    bool IsKeyDown(int key)
     {
-        return s_mouseX;
+        if (key < 0 || key >= 256)
+            return false;
+
+        return g_CurrentKeys[key];
     }
 
-    int GetMouseY()
+    bool IsKeyPressed(int key)
     {
-        return s_mouseY;
+        if (key < 0 || key >= 256)
+            return false;
+
+        return g_CurrentKeys[key] &&
+            !g_PreviousKeys[key];
     }
 
-    bool IsMouseButtonPressed()
+    bool IsKeyReleased(int key)
     {
-        return s_mousePressed;
+        if (key < 0 || key >= 256)
+            return false;
+
+        return !g_CurrentKeys[key] &&
+            g_PreviousKeys[key];
+    }
+
+    void Shutdown()
+    {
     }
 }

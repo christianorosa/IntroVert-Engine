@@ -211,5 +211,4 @@ unsigned int OBB::GetSupport(Vector3D &axis, Vector3D *contacts)
    return 1;
 }
 
-
 END_ENGINE_NAMESPACE

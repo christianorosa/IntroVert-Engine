@@ -39,6 +39,12 @@ namespace Core
             return;
         }
 
+        if (!Input::Init())
+        {
+            g_Running = false;
+            return;
+        }
+
         Time::Init();
 
         if (!Graphics::Init(Window::GetHandle()))
@@ -69,6 +75,8 @@ namespace Core
                 g_Running = false;
                 break;
             }
+
+            Input::Update();
 
             Time::Update();
 
@@ -132,6 +140,7 @@ namespace Core
 
     void Shutdown()
     {
+        Input::Shutdown();
         Graphics::Shutdown();
         Window::Destroy();
     }

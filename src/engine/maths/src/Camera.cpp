@@ -38,40 +38,60 @@ void Camera::StrafeCam(float speed)
 }
 
 
-void Camera::RotateCamera(float angle, Vector3D &axis)
+
+
+void Camera::RotateCamera(float angle, Vector3D& axis)
 {
-	Quaternion qRotation, qView, qNewView;
+    Vector3D dir = m_lookAt - m_pos;
+    dir.Normalize();
 
-   qRotation.RotationAxisToQuaternion(angle, axis);
+    if (axis.Magnitude() < 0.00001f ||
+        dir.Magnitude() < 0.00001f)
+    {
+        return;
+    }
 
-   qView.x = m_lookAt.x - m_pos.x;
-   qView.y = m_lookAt.y - m_pos.y;
-   qView.z = m_lookAt.z - m_pos.z;
-   qView.w = 0;
+    Quaternion rotation;
+    rotation.RotationAxisToQuaternion(angle, axis);
 
-   qNewView = ((qRotation * qView) * qRotation.Conjugate());
+    Quaternion view(dir.x, dir.y, dir.z, 0.0f);
+    Quaternion rotatedView =
+        rotation * view * rotation.Conjugate();
 
-   m_right.x = m_pos.x + qNewView.x;
-   m_right.y = m_pos.y + qNewView.y;
-   m_right.z = m_pos.z + qNewView.z;
+    dir = Vector3D(
+        rotatedView.x,
+        rotatedView.y,
+        rotatedView.z
+    );
 
-   m_lookAt.x = m_pos.x + qNewView.x;
-   m_lookAt.y = m_pos.y + qNewView.y;
-   m_lookAt.z = m_pos.z + qNewView.z;
+    dir.Normalize();
+    m_lookAt = m_pos + dir;
+
+    Vector3D worldUp(0.0f, 1.0f, 0.0f);
+    m_right = dir.CrossProduct(worldUp);
+
+    if (m_right.Magnitude() > 0.00001f)
+    {
+        m_right.Normalize();
+        m_up = m_right.CrossProduct(dir);
+        m_up.Normalize();
+    }
 }
 
 
 void Camera::RotateCamera(float deltaX, float deltaY)
 {
-   Vector3D axis, dir, yAxis(0, 1, 0);
+    Vector3D worldUp(0.0f, 1.0f, 0.0f);
+    Vector3D dir = m_lookAt - m_pos;
+    dir.Normalize();
 
-   dir = m_lookAt - m_pos;
-   axis = dir.CrossProduct(m_up);
-   axis.Normalize();
+    Vector3D right = dir.CrossProduct(worldUp);
+    right.Normalize();
 
-   RotateCamera(deltaY, axis);
-   RotateCamera(deltaX, yAxis);
+    RotateCamera(deltaY, right);
+    RotateCamera(deltaX, worldUp);
 }
+
 
 
 END_ENGINE_NAMESPACE

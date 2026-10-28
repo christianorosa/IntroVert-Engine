@@ -2,10 +2,11 @@
 
 namespace Input
 {
-    void Init();
+    bool Init();
     void Update();
+    void Shutdown();
 
-    int GetMouseX();
-    int GetMouseY();
-    bool IsMouseButtonPressed();
+    bool IsKeyDown(int key);
+    bool IsKeyPressed(int key);
+    bool IsKeyReleased(int key);
 }

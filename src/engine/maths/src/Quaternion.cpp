@@ -74,17 +74,21 @@ Quaternion Quaternion::Conjugate()
 }
 
 
-void Quaternion::RotationAxisToQuaternion(float angle, Vector3D &axis)
-{
-   float angle_1 = (float)DEG_TO_RAD(angle);
-   float angle_2 = angle_1 * 0.5f;
-	float sine = (float)sin(angle_2);
 
-   w = (float)cos(angle_2);
-	x = axis.x * sine;
-	y = axis.y * sine;
-	z = axis.z * sine;
+void Quaternion::RotationAxisToQuaternion(float angle, Vector3D& axis)
+{
+    Vector3D normalizedAxis = axis;
+    normalizedAxis.Normalize();
+
+    const float halfAngle = static_cast<float>(DEG_TO_RAD(angle)) * 0.5f;
+    const float sine = sinf(halfAngle);
+
+    x = normalizedAxis.x * sine;
+    y = normalizedAxis.y * sine;
+    z = normalizedAxis.z * sine;
+    w = cosf(halfAngle);
 }
+
 
 
 void Quaternion::EulerToQuaternion(Vector3D &euler)
