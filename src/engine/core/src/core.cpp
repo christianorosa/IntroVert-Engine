@@ -1,3 +1,4 @@
+
 #include "../include/core.h"
 
 #include "../../window/include/thewindow.h"
@@ -5,74 +6,112 @@
 #include "../../graphics/graphics.h"
 #include "../../game/include/game.h"
 #include "../../input/include/Input.h"
+#include "../../../editor/gui/include/imguiLayer.h"
 
 #include <windows.h>
 
 namespace Core
 {
-    static bool g_Running = true;
+    static bool g_Running = false;
     static int g_TargetFPS = 0;
     static double g_TargetFrameTime = 0.0;
 
     HINSTANCE* inst = nullptr;
 
+    // ---------------------------------------------------------
+    // Inicialización del motor
+    // ---------------------------------------------------------
+
     void Init(HINSTANCE* instance)
     {
         if (instance == nullptr || *instance == nullptr)
         {
-            static HINSTANCE defaultInst =
-                GetModuleHandle(nullptr);
-
+            static HINSTANCE defaultInst = GetModuleHandleW(nullptr);
             instance = &defaultInst;
         }
 
         inst = instance;
+
         SetTargetFPS(144);
 
+        g_Running = false;
+
+        // 1. Crear la ventana Win32.
         if (!Window::Create(
-            *inst,
-            800,
-            600,
-            L"Destruction system by objects and time"))
+                *inst,
+                800,
+                600,
+                L"Destruction system by objects and time"))
         {
-            g_Running = false;
+            OutputDebugStringA(
+                "ERROR: no se pudo crear la ventana.\n");
             return;
         }
 
+        // 2. Inicializar el sistema de entrada.
         if (!Input::Init())
         {
-            g_Running = false;
+            OutputDebugStringA(
+                "ERROR: no se pudo inicializar Input.\n");
+
             Window::Destroy();
             return;
         }
 
-        if (!Input::SetMouseCapture(
-            Window::GetHandle(),
-            true))
-        {
-            OutputDebugStringA(
-                "AVISO: no se pudo capturar el raton.\n"
-            );
-        }
+        // No capturar el ratón al iniciar el editor.
+        // La captura se podrá activar posteriormente en modo juego.
 
+        // 3. Inicializar el sistema de tiempo.
         Time::Init();
 
+        // 4. Crear el contexto OpenGL y cargar GLAD.
         if (!Graphics::Init(Window::GetHandle()))
         {
-            g_Running = false;
+            OutputDebugStringA(
+                "ERROR: no se pudo inicializar Graphics.\n");
+
+            Input::Shutdown();
+            Graphics::Shutdown();
+            Window::Destroy();
+            return;
+        }
+
+        // 5. Inicializar ImGui con el contexto OpenGL activo.
+        if (!ImGuiLayer::Init())
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudo inicializar ImGui.\n");
+
+            ImGuiLayer::Shutdown();
+            Graphics::Shutdown();
             Input::Shutdown();
             Window::Destroy();
             return;
         }
 
         g_Running = true;
+
+        OutputDebugStringA(
+            "Core: inicialización completada.\n");
     }
 
 
+    // ---------------------------------------------------------
+    // Bucle principal
+    // ---------------------------------------------------------
+
     void Run()
     {
+        if (!g_Running)
+        {
+            OutputDebugStringA(
+                "ERROR: Core::Run llamado sin inicialización correcta.\n");
+            return;
+        }
+
         while (g_Running)
         {
+            // Procesar mensajes de Windows.
             Window::PollEvents();
 
             if (Window::ShouldClose())
@@ -81,44 +120,72 @@ namespace Core
                 break;
             }
 
+            // Actualizar entrada y tiempo.
             Input::Update();
             Time::Update();
 
             const double deltaTime = Time::DeltaTime();
 
+            // Limpiar el framebuffer antes de dibujar la escena.
+            Graphics::Clear(0.10f, 0.10f, 0.12f, 1.0f);
+
+            // Iniciar un nuevo frame de ImGui.
+            ImGuiLayer::BeginFrame();
+
+            // Actualizar y dibujar el juego.
             Game::Update(deltaTime);
-
-            // Limpiar el framebuffer antes de dibujar el juego.
-            //Graphics::Clear(0.04f, 0.04f, 0.06f, 1.0f);
-
-            // Renderizar la escena.
             Game::Render();
 
-            // Presentar el framebuffer en la ventana.
+            // Dibujar la interfaz sobre la escena.
+            ImGuiLayer::Render();
+
+            // Presentar el framebuffer.
             Graphics::Display();
         }
     }
 
 
+    // ---------------------------------------------------------
+    // Cierre del motor
+    // ---------------------------------------------------------
+
     void Shutdown()
     {
+        g_Running = false;
+
+        // ImGui debe cerrarse antes de destruir el contexto OpenGL.
+        ImGuiLayer::Shutdown();
+
         Input::Shutdown();
+
         Graphics::Shutdown();
+
         Window::Destroy();
+
+        OutputDebugStringA(
+            "Core: motor cerrado.\n");
     }
+
+
+    // ---------------------------------------------------------
+    // Control de FPS
+    // ---------------------------------------------------------
 
     void SetTargetFPS(int fps)
     {
         if (fps < 0)
+        {
             fps = 0;
+        }
 
         g_TargetFPS = fps;
 
         g_TargetFrameTime =
             (g_TargetFPS > 0)
-            ? 1.0 / static_cast<double>(g_TargetFPS)
-            : 0.0;
+                ? 1.0 / static_cast<double>(g_TargetFPS)
+                : 0.0;
     }
+
 
     int GetTargetFPS()
     {
