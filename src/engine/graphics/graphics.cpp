@@ -1,559 +1,677 @@
 
 #include "graphics.h"
+#include <../../../../../blue-fruit/external/glad/include/glad/gl.h>
+
+#include <windows.h>
+
+// Bibliotecas de Windows necesarias para WGL y SwapBuffers.
+#pragma comment(lib, "opengl32.lib")
+
+namespace
+{
+    // ---------------------------------------------------------
+    // Estado interno de Graphics
+    // ---------------------------------------------------------
+
+    HWND s_hwnd = nullptr;
+    HDC s_hdc = nullptr;
+    HGLRC s_glContext = nullptr;
+
+    int s_width = 800;
+    int s_height = 600;
+
+    bool s_gladLoaded = false;
+
+    GLuint s_shaderProgram = 0;
+    GLuint s_vertexArray = 0;
+    GLuint s_vertexBuffer = 0;
+
+    // Constantes WGL para crear un contexto OpenGL moderno.
+    constexpr int WGL_CONTEXT_MAJOR_VERSION_ARB_VALUE = 0x2091;
+    constexpr int WGL_CONTEXT_MINOR_VERSION_ARB_VALUE = 0x2092;
+    constexpr int WGL_CONTEXT_PROFILE_MASK_ARB_VALUE = 0x9126;
+    constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB_VALUE = 0x00000001;
+
+    using WglCreateContextAttribsARB =
+        HGLRC(WINAPI*)(HDC, HGLRC, const int*);
+
+
+    // ---------------------------------------------------------
+    // Carga de funciones OpenGL mediante GLAD
+    // ---------------------------------------------------------
+
+    bool IsValidWglProc(PROC proc)
+    {
+        return proc != nullptr &&
+            proc != reinterpret_cast<PROC>(1) &&
+            proc != reinterpret_cast<PROC>(2) &&
+            proc != reinterpret_cast<PROC>(3) &&
+            proc != reinterpret_cast<PROC>(-1);
+    }
+
+    GLADapiproc LoadGLFunction(const char* name)
+    {
+        PROC proc = wglGetProcAddress(name);
+
+        if (!IsValidWglProc(proc))
+        {
+            HMODULE module = GetModuleHandleW(L"opengl32.dll");
+
+            if (module != nullptr)
+            {
+                proc = GetProcAddress(module, name);
+            }
+        }
+
+        if (!IsValidWglProc(proc))
+        {
+            return nullptr;
+        }
+
+        return reinterpret_cast<GLADapiproc>(proc);
+    }
+
+
+    // ---------------------------------------------------------
+    // Gestión del formato de píxel de la ventana
+    // ---------------------------------------------------------
+
+    bool SetPixelFormatForWindow(HDC hdc)
+    {
+        PIXELFORMATDESCRIPTOR pfd{};
+
+        pfd.nSize = sizeof(PIXELFORMATDESCRIPTOR);
+        pfd.nVersion = 1;
+
+        pfd.dwFlags =
+            PFD_DRAW_TO_WINDOW |
+            PFD_SUPPORT_OPENGL |
+            PFD_DOUBLEBUFFER;
+
+        pfd.iPixelType = PFD_TYPE_RGBA;
+        pfd.cColorBits = 32;
+        pfd.cDepthBits = 24;
+        pfd.cStencilBits = 8;
+        pfd.iLayerType = PFD_MAIN_PLANE;
+
+        const int pixelFormat = ChoosePixelFormat(hdc, &pfd);
+
+        if (pixelFormat == 0)
+        {
+            return false;
+        }
+
+        return SetPixelFormat(hdc, pixelFormat, &pfd) == TRUE;
+    }
+
+
+    // ---------------------------------------------------------
+    // Shaders
+    // ---------------------------------------------------------
+
+    GLuint CompileShader(GLenum type, const char* source)
+    {
+        const GLuint shader = glCreateShader(type);
+
+        if (shader == 0)
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudo crear el shader.\n"
+            );
+
+            return 0;
+        }
+
+        glShaderSource(shader, 1, &source, nullptr);
+        glCompileShader(shader);
+
+        GLint success = GL_FALSE;
+
+        glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+
+        if (success != GL_TRUE)
+        {
+            char log[1024]{};
+
+            glGetShaderInfoLog(
+                shader,
+                sizeof(log),
+                nullptr,
+                log
+            );
+
+            OutputDebugStringA(
+                "ERROR al compilar shader:\n"
+            );
+
+            OutputDebugStringA(log);
+            OutputDebugStringA("\n");
+
+            glDeleteShader(shader);
+
+            return 0;
+        }
+
+        return shader;
+    }
+
+
+    GLuint CreateTriangleProgram()
+    {
+        const char* vertexSource = R"(
+            #version 330 core
+
+            layout (location = 0) in vec2 aPosition;
+
+            void main()
+            {
+                gl_Position = vec4(aPosition, 0.0, 1.0);
+            }
+        )";
+
+        const char* fragmentSource = R"(
+            #version 330 core
+
+            out vec4 FragColor;
+
+            void main()
+            {
+                FragColor = vec4(0.22, 0.84, 0.76, 1.0);
+            }
+        )";
+
+        const GLuint vertexShader =
+            CompileShader(GL_VERTEX_SHADER, vertexSource);
+
+        if (vertexShader == 0)
+        {
+            return 0;
+        }
+
+        const GLuint fragmentShader =
+            CompileShader(GL_FRAGMENT_SHADER, fragmentSource);
+
+        if (fragmentShader == 0)
+        {
+            glDeleteShader(vertexShader);
+            return 0;
+        }
+
+        const GLuint program = glCreateProgram();
+
+        if (program == 0)
+        {
+            glDeleteShader(vertexShader);
+            glDeleteShader(fragmentShader);
+
+            return 0;
+        }
+
+        glAttachShader(program, vertexShader);
+        glAttachShader(program, fragmentShader);
+
+        glLinkProgram(program);
+
+        GLint success = GL_FALSE;
+
+        glGetProgramiv(program, GL_LINK_STATUS, &success);
+
+        glDeleteShader(vertexShader);
+        glDeleteShader(fragmentShader);
+
+        if (success != GL_TRUE)
+        {
+            char log[1024]{};
+
+            glGetProgramInfoLog(
+                program,
+                sizeof(log),
+                nullptr,
+                log
+            );
+
+            OutputDebugStringA(
+                "ERROR al enlazar el programa de shaders:\n"
+            );
+
+            OutputDebugStringA(log);
+            OutputDebugStringA("\n");
+
+            glDeleteProgram(program);
+
+            return 0;
+        }
+
+        return program;
+    }
+
+
+    // ---------------------------------------------------------
+    // Creación de la geometría del triángulo
+    // ---------------------------------------------------------
+
+    bool InitTriangle()
+    {
+        const float vertices[] =
+        {
+             0.0f,  0.65f,
+            -0.65f, -0.55f,
+             0.65f, -0.55f
+        };
+
+        s_shaderProgram = CreateTriangleProgram();
+
+        if (s_shaderProgram == 0)
+        {
+            return false;
+        }
+
+        glGenVertexArrays(1, &s_vertexArray);
+        glGenBuffers(1, &s_vertexBuffer);
+
+        if (s_vertexArray == 0 || s_vertexBuffer == 0)
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudieron crear el VAO o el VBO.\n"
+            );
+
+            return false;
+        }
+
+        glBindVertexArray(s_vertexArray);
+
+        glBindBuffer(GL_ARRAY_BUFFER, s_vertexBuffer);
+
+        glBufferData(
+            GL_ARRAY_BUFFER,
+            sizeof(vertices),
+            vertices,
+            GL_STATIC_DRAW
+        );
+
+        // Atributo 0: posición de cada vértice (X, Y).
+        glVertexAttribPointer(
+            0,
+            2,
+            GL_FLOAT,
+            GL_FALSE,
+            2 * sizeof(float),
+            nullptr
+        );
+
+        glEnableVertexAttribArray(0);
+
+        // Desvincular los objetos después de configurarlos.
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glBindVertexArray(0);
+
+        return true;
+    }
+
+
+    // ---------------------------------------------------------
+    // Liberación de los objetos de OpenGL
+    // ---------------------------------------------------------
+
+    void DestroyTriangleResources()
+    {
+        if (!s_gladLoaded)
+        {
+            return;
+        }
+
+        if (s_vertexBuffer != 0)
+        {
+            glDeleteBuffers(1, &s_vertexBuffer);
+            s_vertexBuffer = 0;
+        }
+
+        if (s_vertexArray != 0)
+        {
+            glDeleteVertexArrays(1, &s_vertexArray);
+            s_vertexArray = 0;
+        }
+
+        if (s_shaderProgram != 0)
+        {
+            glDeleteProgram(s_shaderProgram);
+            s_shaderProgram = 0;
+        }
+    }
+
+
+    void ReleaseResources()
+    {
+        // Activar el contexto propio antes de liberar recursos GPU.
+        if (s_glContext != nullptr)
+        {
+            if (wglGetCurrentContext() != s_glContext)
+            {
+                if (!wglMakeCurrent(s_hdc, s_glContext))
+                {
+                    OutputDebugStringA(
+                        "ERROR: no se pudo activar el contexto "
+                        "para liberar recursos.\n"
+                    );
+                }
+            }
+
+            if (wglGetCurrentContext() == s_glContext)
+            {
+                DestroyTriangleResources();
+
+                wglMakeCurrent(nullptr, nullptr);
+            }
+
+            wglDeleteContext(s_glContext);
+            s_glContext = nullptr;
+        }
+
+        s_gladLoaded = false;
+
+        if (s_hdc != nullptr && s_hwnd != nullptr)
+        {
+            ReleaseDC(s_hwnd, s_hdc);
+        }
+
+        s_hdc = nullptr;
+        s_hwnd = nullptr;
+
+        s_width = 800;
+        s_height = 600;
+    }
+}
+
+
+// =============================================================
+// API pública de Graphics
+// =============================================================
 
 namespace Graphics
 {
-    // ============================================================
-    // Graphics state
-    // ============================================================
-
-    bfp::Vector3D vectorMatrix;
-    bfp::Vector3D world;
-
-    static HWND s_hwnd = nullptr;
-    static HDC s_hdc = nullptr;
-
-    static HDC s_backBufferDC = nullptr;
-    static HBITMAP s_backBufferBitmap = nullptr;
-    static HBITMAP s_oldBackBufferBitmap = nullptr;
-    static void* s_backBufferPixels = nullptr;
-
-    static int s_width = 800;
-    static int s_height = 600;
-
-    static BITMAPINFO s_bitmapInfo{};
-
-    // ============================================================
-    // Init
-    // ============================================================
+    // ---------------------------------------------------------
+    // Inicialización
+    // ---------------------------------------------------------
 
     bool Init(HWND hwnd)
     {
         if (hwnd == nullptr)
+        {
             return false;
+        }
+
+        if (s_glContext != nullptr || s_hdc != nullptr)
+        {
+            Shutdown();
+        }
 
         s_hwnd = hwnd;
         s_hdc = GetDC(hwnd);
 
         if (s_hdc == nullptr)
-            return false;
-
-        RECT rect{};
-        GetClientRect(hwnd, &rect);
-
-        s_width = rect.right - rect.left;
-        s_height = rect.bottom - rect.top;
-
-        if (s_width <= 0)
-            s_width = 800;
-
-        if (s_height <= 0)
-            s_height = 600;
-
-        s_backBufferDC = CreateCompatibleDC(s_hdc);
-
-        if (s_backBufferDC == nullptr)
         {
-            ReleaseDC(s_hwnd, s_hdc);
-            s_hdc = nullptr;
-            s_hwnd = nullptr;
+            ReleaseResources();
             return false;
         }
 
-        s_bitmapInfo = {};
-        s_bitmapInfo.bmiHeader.biSize =
-            sizeof(BITMAPINFOHEADER);
-        s_bitmapInfo.bmiHeader.biWidth = s_width;
-        s_bitmapInfo.bmiHeader.biHeight = -s_height;
-        s_bitmapInfo.bmiHeader.biPlanes = 1;
-        s_bitmapInfo.bmiHeader.biBitCount = 32;
-        s_bitmapInfo.bmiHeader.biCompression = BI_RGB;
+        if (!SetPixelFormatForWindow(s_hdc))
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudo configurar el formato de píxel.\n"
+            );
 
-        s_backBufferBitmap = CreateDIBSection(
-            s_hdc,
-            &s_bitmapInfo,
-            DIB_RGB_COLORS,
-            &s_backBufferPixels,
-            nullptr,
+            ReleaseResources();
+            return false;
+        }
+
+        // Crear un contexto temporal para obtener la función WGL
+        // que permite crear un contexto OpenGL 3.3 Core.
+        HGLRC temporaryContext = wglCreateContext(s_hdc);
+
+        if (temporaryContext == nullptr)
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudo crear el contexto temporal.\n"
+            );
+
+            ReleaseResources();
+            return false;
+        }
+
+        if (!wglMakeCurrent(s_hdc, temporaryContext))
+        {
+            wglDeleteContext(temporaryContext);
+            ReleaseResources();
+            return false;
+        }
+
+        const PROC createContextProc =
+            wglGetProcAddress("wglCreateContextAttribsARB");
+
+        if (!IsValidWglProc(createContextProc))
+        {
+            OutputDebugStringA(
+                "ERROR: wglCreateContextAttribsARB no está disponible.\n"
+            );
+
+            wglMakeCurrent(nullptr, nullptr);
+            wglDeleteContext(temporaryContext);
+
+            ReleaseResources();
+            return false;
+        }
+
+        const auto createContext =
+            reinterpret_cast<WglCreateContextAttribsARB>(
+                createContextProc
+                );
+
+        const int contextAttributes[] =
+        {
+            WGL_CONTEXT_MAJOR_VERSION_ARB_VALUE, 3,
+            WGL_CONTEXT_MINOR_VERSION_ARB_VALUE, 3,
+            WGL_CONTEXT_PROFILE_MASK_ARB_VALUE,
+            WGL_CONTEXT_CORE_PROFILE_BIT_ARB_VALUE,
             0
+        };
+
+        // El contexto temporal ya no es necesario.
+        wglMakeCurrent(nullptr, nullptr);
+        wglDeleteContext(temporaryContext);
+
+        s_glContext = createContext(
+            s_hdc,
+            nullptr,
+            contextAttributes
         );
 
-        if (s_backBufferBitmap == nullptr ||
-            s_backBufferPixels == nullptr)
+        if (s_glContext == nullptr)
         {
-            Shutdown();
+            OutputDebugStringA(
+                "ERROR: no se pudo crear el contexto OpenGL 3.3 Core.\n"
+            );
+
+            ReleaseResources();
             return false;
         }
 
-        s_oldBackBufferBitmap = static_cast<HBITMAP>(
-            SelectObject(s_backBufferDC, s_backBufferBitmap)
+        if (!wglMakeCurrent(s_hdc, s_glContext))
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudo activar el contexto OpenGL.\n"
             );
+
+            ReleaseResources();
+            return false;
+        }
+
+        // Cargar las funciones OpenGL con el contexto moderno activo.
+        if (!gladLoadGL(LoadGLFunction))
+        {
+            OutputDebugStringA(
+                "ERROR: GLAD no pudo cargar las funciones OpenGL.\n"
+            );
+
+            ReleaseResources();
+            return false;
+        }
+
+        s_gladLoaded = true;
+
+        // Obtener las dimensiones reales del área cliente.
+        RECT clientRect{};
+
+        if (GetClientRect(hwnd, &clientRect))
+        {
+            s_width = clientRect.right - clientRect.left;
+            s_height = clientRect.bottom - clientRect.top;
+        }
+
+        if (s_width <= 0)
+        {
+            s_width = 800;
+        }
+
+        if (s_height <= 0)
+        {
+            s_height = 600;
+        }
+
+        glViewport(0, 0, s_width, s_height);
+
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LESS);
+        glClearDepth(1.0);
+
+        // Crear el programa de shaders y la geometría.
+        if (!InitTriangle())
+        {
+            OutputDebugStringA(
+                "ERROR: no se pudo inicializar el triángulo.\n"
+            );
+
+            ReleaseResources();
+            return false;
+        }
+
+        OutputDebugStringA(
+            "OpenGL inicializado correctamente.\n"
+        );
 
         return true;
     }
 
-    // ============================================================
-    // Resize
-    // ============================================================
+
+    // ---------------------------------------------------------
+    // Redimensionamiento de la ventana
+    // ---------------------------------------------------------
 
     void Resize(int width, int height)
     {
         if (width <= 0 || height <= 0)
+        {
             return;
+        }
 
         s_width = width;
         s_height = height;
 
-        if (s_backBufferBitmap != nullptr)
+        if (s_glContext == nullptr)
         {
-            if (s_oldBackBufferBitmap != nullptr &&
-                s_backBufferDC != nullptr)
-            {
-                SelectObject(
-                    s_backBufferDC,
-                    s_oldBackBufferBitmap
-                );
-
-                s_oldBackBufferBitmap = nullptr;
-            }
-
-            DeleteObject(s_backBufferBitmap);
-            s_backBufferBitmap = nullptr;
-            s_backBufferPixels = nullptr;
-        }
-
-        if (s_backBufferDC == nullptr || s_hdc == nullptr)
             return;
-
-        s_bitmapInfo = {};
-        s_bitmapInfo.bmiHeader.biSize =
-            sizeof(BITMAPINFOHEADER);
-        s_bitmapInfo.bmiHeader.biWidth = s_width;
-        s_bitmapInfo.bmiHeader.biHeight = -s_height;
-        s_bitmapInfo.bmiHeader.biPlanes = 1;
-        s_bitmapInfo.bmiHeader.biBitCount = 32;
-        s_bitmapInfo.bmiHeader.biCompression = BI_RGB;
-
-        s_backBufferBitmap = CreateDIBSection(
-            s_hdc,
-            &s_bitmapInfo,
-            DIB_RGB_COLORS,
-            &s_backBufferPixels,
-            nullptr,
-            0
-        );
-
-        if (s_backBufferBitmap != nullptr)
-        {
-            s_oldBackBufferBitmap = static_cast<HBITMAP>(
-                SelectObject(
-                    s_backBufferDC,
-                    s_backBufferBitmap
-                )
-                );
         }
+
+        if (wglGetCurrentContext() != s_glContext)
+        {
+            return;
+        }
+
+        glViewport(0, 0, s_width, s_height);
     }
 
-    // ============================================================
-    // Color interpolation
-    // ============================================================
 
-    static unsigned char LerpByte(
-        unsigned char a,
-        unsigned char b,
-        float t)
-    {
-        return static_cast<unsigned char>(
-            a + (b - a) * t
-            );
-    }
-
-    static COLORREF LerpColor(
-        COLORREF a,
-        COLORREF b,
-        float t)
-    {
-        const unsigned char r =
-            LerpByte(GetRValue(a), GetRValue(b), t);
-
-        const unsigned char g =
-            LerpByte(GetGValue(a), GetGValue(b), t);
-
-        const unsigned char bValue =
-            LerpByte(GetBValue(a), GetBValue(b), t);
-
-        return RGB(r, g, bValue);
-    }
-
-    // ============================================================
-    // Clear
-    // ============================================================
+    // ---------------------------------------------------------
+    // Limpieza del framebuffer
+    // ---------------------------------------------------------
 
     void Clear(
-        color topLeft,
-        color topRight,
-        color bottomLeft,
-        color bottomRight)
+        float red,
+        float green,
+        float blue,
+        float alpha
+    )
     {
-        if (s_backBufferPixels == nullptr)
-            return;
-
-        auto* pixels =
-            static_cast<unsigned int*>(s_backBufferPixels);
-
-        for (int y = 0; y < s_height; ++y)
+        if (s_glContext == nullptr)
         {
-            float v = 0.0f;
-
-            if (s_height > 1)
-            {
-                v = static_cast<float>(y) /
-                    static_cast<float>(s_height - 1);
-            }
-
-            const COLORREF left =
-                LerpColor(topLeft, bottomLeft, v);
-
-            const COLORREF right =
-                LerpColor(topRight, bottomRight, v);
-
-            for (int x = 0; x < s_width; ++x)
-            {
-                float u = 0.0f;
-
-                if (s_width > 1)
-                {
-                    u = static_cast<float>(x) /
-                        static_cast<float>(s_width - 1);
-                }
-
-                const COLORREF pixel =
-                    LerpColor(left, right, u);
-
-                pixels[y * s_width + x] = pixel;
-            }
+            return;
         }
-    }
 
-    // ============================================================
-    // Camera
-    // ============================================================
+        if (wglGetCurrentContext() != s_glContext)
+        {
+            return;
+        }
 
-    void drawCamera(
-        bfp::Camera& g_camera,
-        const bfp::Matrix4x4& viewProjectionMatrix,
-        color& drawColor)
-    {
-        (void)g_camera;
-        (void)drawColor;
+        glClearColor(red, green, blue, alpha);
 
-        vectorMatrix = bfp::Vector3D(0.0f, 0.0f, 0.0f);
-        world = viewProjectionMatrix.VectorMatrixMultiply(
-            vectorMatrix
+        glClear(
+            GL_COLOR_BUFFER_BIT |
+            GL_DEPTH_BUFFER_BIT
         );
-
-        int screenX = 0;
-        int screenY = 0;
-
-        if (!ProjectPoint(world, screenX, screenY))
-            return;
     }
 
-    // ============================================================
-    // DrawRect
-    // ============================================================
 
-    void DrawRect(
-        int x,
-        int y,
-        int width,
-        int height,
-        color& drawColor)
+    // ---------------------------------------------------------
+    // Dibujar el triángulo
+    // ---------------------------------------------------------
+
+    void DrawTriangle()
     {
-        if (s_backBufferDC == nullptr)
-            return;
-
-        RECT rect{
-            x,
-            y,
-            x + width,
-            y + height
-        };
-
-        HBRUSH brush = CreateSolidBrush(drawColor);
-
-        if (brush == nullptr)
-            return;
-
-        FillRect(s_backBufferDC, &rect, brush);
-        DeleteObject(brush);
-    }
-
-    // ============================================================
-    // DrawLine
-    // ============================================================
-
-    void DrawLine(
-        int x1,
-        int y1,
-        int x2,
-        int y2,
-        color& drawColor)
-    {
-        if (s_backBufferDC == nullptr)
-            return;
-
-        HPEN pen = CreatePen(PS_SOLID, 1, drawColor);
-
-        if (pen == nullptr)
-            return;
-
-        HGDIOBJ oldPen = SelectObject(s_backBufferDC, pen);
-
-        MoveToEx(s_backBufferDC, x1, y1, nullptr);
-        LineTo(s_backBufferDC, x2, y2);
-
-        SelectObject(s_backBufferDC, oldPen);
-        DeleteObject(pen);
-    }
-
-    // ============================================================
-    // DrawCircle
-    // ============================================================
-
-    void DrawCircle(
-        const bfp::Vector3D& position,
-        int radius,
-        const bfp::Matrix4x4& transform,
-        color& drawColor)
-    {
-        if (s_backBufferDC == nullptr || radius <= 0)
-            return;
-
-        const bfp::Vector3D transformedPosition =
-            transform.VectorMatrixMultiply(position);
-
-        int screenX = 0;
-        int screenY = 0;
-
-        if (!ProjectPoint(
-            transformedPosition,
-            screenX,
-            screenY))
+        if (s_glContext == nullptr ||
+            wglGetCurrentContext() != s_glContext ||
+            s_shaderProgram == 0 ||
+            s_vertexArray == 0)
         {
             return;
         }
 
-        HBRUSH brush = CreateSolidBrush(drawColor);
+        glUseProgram(s_shaderProgram);
 
-        if (brush == nullptr)
-            return;
+        glBindVertexArray(s_vertexArray);
 
-        HGDIOBJ oldBrush =
-            SelectObject(s_backBufferDC, brush);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
 
-        Ellipse(
-            s_backBufferDC,
-            screenX - radius,
-            screenY - radius,
-            screenX + radius,
-            screenY + radius
-        );
+        glBindVertexArray(0);
 
-        SelectObject(s_backBufferDC, oldBrush);
-        DeleteObject(brush);
+        glUseProgram(0);
     }
 
-    // ============================================================
-    // ProjectPoint
-    // ============================================================
 
-    bool ProjectPoint(
-        const bfp::Vector3D& point,
-        int& screenX,
-        int& screenY)
-    {
-        if (point.z <= 0.0f)
-            return false;
-
-        constexpr float focalLength = 400.0f;
-
-        screenX = static_cast<int>(
-            (point.x / point.z) * focalLength +
-            static_cast<float>(s_width) * 0.5f
-            );
-
-        screenY = static_cast<int>(
-            -(point.y / point.z) * focalLength +
-            static_cast<float>(s_height) * 0.5f
-            );
-
-        return true;
-    }
-
-    // ============================================================
-    // Project
-    // ============================================================
-
-    bfp::Vector2D Project(
-        const bfp::Vector3D& position)
-    {
-        constexpr float focalLength = 400.0f;
-
-        if (position.z <= 0.01f)
-            return { 0.0f, 0.0f };
-
-        const float x =
-            (position.x * focalLength) / position.z;
-
-        const float y =
-            (position.y * focalLength) / position.z;
-
-        return {
-            static_cast<float>(s_width) * 0.5f + x,
-            static_cast<float>(s_height) * 0.5f - y
-        };
-    }
-
-    // ============================================================
-    // DrawCube
-    // ============================================================
-
-    void DrawCube(
-        const bfp::Matrix4x4& transform,
-        const bfp::Matrix4x4& viewMatrix,
-        color& drawColor)
-    {
-        if (s_backBufferDC == nullptr)
-            return;
-
-        bfp::Vector3D vertices[8] =
-        {
-            bfp::Vector3D(-0.5f, -0.5f, -0.5f),
-            bfp::Vector3D(0.5f, -0.5f, -0.5f),
-            bfp::Vector3D(0.5f,  0.5f, -0.5f),
-            bfp::Vector3D(-0.5f,  0.5f, -0.5f),
-
-            bfp::Vector3D(-0.5f, -0.5f,  0.5f),
-            bfp::Vector3D(0.5f, -0.5f,  0.5f),
-            bfp::Vector3D(0.5f,  0.5f,  0.5f),
-            bfp::Vector3D(-0.5f,  0.5f,  0.5f)
-        };
-
-        int sx[8]{};
-        int sy[8]{};
-
-        for (int i = 0; i < 8; ++i)
-        {
-            // 1. Coordenadas locales -> coordenadas del mundo.
-            const bfp::Vector3D worldPosition =
-                transform.VectorMatrixMultiply(vertices[i]);
-
-            // 2. Coordenadas del mundo -> espacio de cámara.
-            const bfp::Vector3D cameraPosition =
-                viewMatrix.VectorMatrixMultiply(worldPosition);
-
-            // 3. Espacio de cámara -> coordenadas de pantalla.
-            if (!ProjectPoint(
-                cameraPosition,
-                sx[i],
-                sy[i]))
-            {
-                return;
-            }
-        }
-
-        // Cara posterior
-        DrawLine(sx[0], sy[0], sx[1], sy[1], drawColor);
-        DrawLine(sx[1], sy[1], sx[2], sy[2], drawColor);
-        DrawLine(sx[2], sy[2], sx[3], sy[3], drawColor);
-        DrawLine(sx[3], sy[3], sx[0], sy[0], drawColor);
-
-        // Cara frontal
-        DrawLine(sx[4], sy[4], sx[5], sy[5], drawColor);
-        DrawLine(sx[5], sy[5], sx[6], sy[6], drawColor);
-        DrawLine(sx[6], sy[6], sx[7], sy[7], drawColor);
-        DrawLine(sx[7], sy[7], sx[4], sy[4], drawColor);
-
-        // Aristas de conexión
-        DrawLine(sx[0], sy[0], sx[4], sy[4], drawColor);
-        DrawLine(sx[1], sy[1], sx[5], sy[5], drawColor);
-        DrawLine(sx[2], sy[2], sx[6], sy[6], drawColor);
-        DrawLine(sx[3], sy[3], sx[7], sy[7], drawColor);
-    }
-
-    // ============================================================
-    // Display
-    // ============================================================
+    // ---------------------------------------------------------
+    // Presentación del framebuffer
+    // ---------------------------------------------------------
 
     void Display()
     {
-        if (s_hdc == nullptr || s_backBufferDC == nullptr)
+        if (s_hdc == nullptr || s_glContext == nullptr)
+        {
             return;
+        }
 
-        BitBlt(
-            s_hdc,
-            0,
-            0,
-            s_width,
-            s_height,
-            s_backBufferDC,
-            0,
-            0,
-            SRCCOPY
-        );
+        if (wglGetCurrentContext() != s_glContext)
+        {
+            return;
+        }
+
+        SwapBuffers(s_hdc);
     }
 
-    // ============================================================
-    // Shutdown
-    // ============================================================
+
+    // ---------------------------------------------------------
+    // Cierre del renderizador
+    // ---------------------------------------------------------
 
     void Shutdown()
     {
-        if (s_backBufferDC != nullptr &&
-            s_oldBackBufferBitmap != nullptr)
-        {
-            SelectObject(
-                s_backBufferDC,
-                s_oldBackBufferBitmap
-            );
-
-            s_oldBackBufferBitmap = nullptr;
-        }
-
-        if (s_backBufferBitmap != nullptr)
-        {
-            DeleteObject(s_backBufferBitmap);
-            s_backBufferBitmap = nullptr;
-            s_backBufferPixels = nullptr;
-        }
-
-        if (s_backBufferDC != nullptr)
-        {
-            DeleteDC(s_backBufferDC);
-            s_backBufferDC = nullptr;
-        }
-
-        if (s_hdc != nullptr)
-        {
-            ReleaseDC(s_hwnd, s_hdc);
-            s_hdc = nullptr;
-        }
-
-        s_hwnd = nullptr;
-        s_width = 800;
-        s_height = 600;
-    }
-
-    // ============================================================
-    // Color
-    // ============================================================
-
-    color Color::paint(
-        unsigned char red,
-        unsigned char green,
-        unsigned char blue)
-    {
-        return RGB(red, green, blue);
+        ReleaseResources();
     }
 }

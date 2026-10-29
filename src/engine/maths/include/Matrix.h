@@ -63,6 +63,13 @@ public:
         Vector3D right
     );
 
+    void CreatePerspectiveMatrix(
+        float fovYRadians,
+        float aspectRatio,
+        float nearPlane,
+        float farPlane
+    );
+
     float matrix[16];
 };
 

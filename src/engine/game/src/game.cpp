@@ -4,8 +4,10 @@
 #include "../../graphics/graphics.h"
 #include "../../input/include/Input.h"
 
+#include <windows.h>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 
 namespace Game
 {
@@ -21,233 +23,217 @@ namespace Game
 
     void Init()
     {
-        scn = new Scene;
-        g_camera = new bfp::Camera;
-        vfs = new bfp::VirtualFileSystem;
-
         g_Time = 0.0;
 
-        g_camera->SetPosition(
-            bfp::Vector3D(0.0f, 0.0f, -5.0f)
+        scn = new Scene();
+        g_camera = new bfp::Camera();
+        vfs = new bfp::VirtualFileSystem();
+
+        bfp::Vector3D cameraPosition(
+            0.0f, 0.0f, -5.0f
         );
 
-        if (!vfs->MountDirectory("assets"))
+        g_camera->SetPosition(cameraPosition);
+
+        std::printf(
+            "Directorio de trabajo: %s\n",
+            std::filesystem::current_path().string().c_str()
+        );
+
+        if (!vfs->MountDirectory("../assets"))
         {
-            std::printf("ERROR: no se pudo montar assets\n");
+            std::printf(
+                "ERROR: no se pudo montar ../assets\n"
+            );
+        }
+        else
+        {
+            std::printf(
+                "Directorio ../assets montado correctamente\n"
+            );
         }
 
-        if (!vfs->MountArchive("game.bfa"))
+        if (!vfs->MountArchive("../game.bfa"))
         {
-            std::printf("ERROR: no se pudo montar game.bfa\n");
+            std::printf(
+                "AVISO: no se pudo montar ../game.bfa\n"
+            );
         }
-
-        std::printf("VFS mounts: %d\n", vfs->GetMountCount());
-
-        if (!sceneLoader::LoadScene(
-            "levels/level01.json",
-            *scn,
-            *vfs))
+        else
         {
-            std::printf("ERROR: no se pudo cargar la escena\n");
+            std::printf(
+                "Archivo ../game.bfa montado correctamente\n"
+            );
         }
 
         std::printf(
-            "Scene objects after load: %zu\n",
+            "Montajes activos: %d\n",
+            vfs->GetMountCount()
+        );
+
+        const char* scenePath = "levels/level01.json";
+
+        if (!vfs->FileExists(scenePath))
+        {
+            std::printf(
+                "ERROR: el VFS no encuentra %s\n",
+                scenePath
+            );
+
+            return;
+        }
+
+        if (!sceneLoader::LoadScene(
+            scenePath,
+            *scn,
+            *vfs))
+        {
+            std::printf(
+                "ERROR: no se pudo cargar la escena\n"
+            );
+
+            return;
+        }
+
+        std::printf(
+            "Escena cargada. Objetos: %zu\n",
             scn->objects.size()
         );
     }
 
     void Update(double deltaTime)
     {
-        if (scn == nullptr || g_camera == nullptr)
+        if (g_camera == nullptr)
             return;
 
         g_Time += deltaTime;
 
+        // --------------------------------------------------------
+        // ROTACIÓN DE CÁMARA CON EL RATÓN
+        // Input::Update() debe ejecutarse antes de este método.
+        // --------------------------------------------------------
+
+        if (Input::IsMouseCaptured())
+        {
+            const float deltaX =
+                static_cast<float>(Input::GetMouseDeltaX());
+
+            const float deltaY =
+                static_cast<float>(Input::GetMouseDeltaY());
+
+            if (deltaX != 0.0f || deltaY != 0.0f)
+            {
+                g_camera->RotateCamera(deltaX, deltaY);
+            }
+        }
+
+
+        static int debugCounter = 0;
+
+        if (++debugCounter >= 30)
+        {
+            debugCounter = 0;
+
+            std::printf(
+                "Captura: %d | X: %d | Y: %d\n",
+                Input::IsMouseCaptured() ? 1 : 0,
+                Input::GetMouseDeltaX(),
+                Input::GetMouseDeltaY()
+            );
+        }
+
+        // --------------------------------------------------------
+        // MOVIMIENTO DE CÁMARA CON WASD
+        // --------------------------------------------------------
+
         const float movement =
             CAMERA_SPEED * static_cast<float>(deltaTime);
 
-        bfp::Vector3D direction(0.0f, 0.0f, 0.0f);
-
-        if (Input::IsKeyDown('W'))
-            direction.z += 1.0f;
-
-        if (Input::IsKeyDown('S'))
-            direction.z -= 1.0f;
-
-        if (Input::IsKeyDown('A'))
-            direction.x -= 1.0f;
-
-        if (Input::IsKeyDown('D'))
-            direction.x += 1.0f;
-
-        if (direction.x != 0.0f || direction.z != 0.0f)
-        {
-            direction.Normalize();
-            g_camera->MoveCamera(direction, movement);
-        }
-
-        for (SceneObject& obj : scn->objects)
-        {
-            switch (obj.type)
-            {
-            case SceneObjectType::Cube:
-            {
-                /*obj.transform.rotation.y +=
-                    90.0f * static_cast<float>(deltaTime);*/
-
-                /*obj.transform.position.x =
-                    3.0f * std::sin(static_cast<float>(g_Time * 2.0));*/
-
-                /*obj.transform.scale.x =
-                    1.0f +
-                    0.5f * std::sin(static_cast<float>(g_Time * 4.0));
-
-                obj.transform.scale.y =
-                    1.0f +
-                    0.5f * std::sin(static_cast<float>(g_Time * 4.0));
-
-                obj.transform.scale.z = 1.0f;*/
-                obj.transform.UpdateMatrix();
-
-                break;
-            }
-
-            case SceneObjectType::Circle:
-            default:
-                break;
-            }
-        }
-    }
-
-    void Render()
-    {
-        if (scn == nullptr || g_camera == nullptr)
-            return;
-
-        // Calcular la matriz de vista con la posición actual de la cámara.
-        const bfp::Vector3D cameraPos =
-            g_camera->GetPosition();
-
-        bfp::Vector3D cameraDir =
-            g_camera->GetLookDirection() - cameraPos;
-
-        bfp::Vector3D cameraUp =
-            g_camera->GetUpDirection();
-
-        bfp::Vector3D cameraRight =
-            g_camera->GetRightDirection();
-
-        cameraDir.Normalize();
-
-        bfp::Matrix4x4 viewMatrix;
-
-        viewMatrix.CreateViewMatrix(
-            cameraPos,
-            cameraDir,
-            cameraUp,
-            cameraRight
+        bfp::Vector3D direction(
+            0.0f, 0.0f, 0.0f
         );
 
-        const Graphics::color red =
-            Graphics::Color::paint(255, 0, 0);
+        bfp::Vector3D forward =
+            g_camera->GetLookDirection() -
+            g_camera->GetPosition();
 
-        const Graphics::color green =
-            Graphics::Color::paint(0, 255, 0);
+        // Mantener el movimiento en el plano horizontal.
+        forward.y = 0.0f;
 
-        const Graphics::color blue =
-            Graphics::Color::paint(0, 0, 255);
+        if (forward.Magnitude() > 0.00001f)
+            forward.Normalize();
 
-        const Graphics::color yellow =
-            Graphics::Color::paint(255, 255, 0);
+        bfp::Vector3D right =
+            g_camera->GetRightDirection();
 
-        Graphics::Clear(red, green, blue, yellow);
+        right.y = 0.0f;
 
-        for (SceneObject& obj : scn->objects)
+        if (right.Magnitude() > 0.00001f)
+            right.Normalize();
+
+        if (Input::IsKeyDown('W'))
+            direction += forward;
+
+        if (Input::IsKeyDown('S'))
+            direction -= forward;
+
+        if (Input::IsKeyDown('D'))
+            direction += right;
+
+        if (Input::IsKeyDown('A'))
+            direction -= right;
+
+        if (direction.Magnitude() > 0.00001f)
         {
-            switch (obj.type)
-            {
-            case SceneObjectType::Line:
-            {
-                Graphics::color color =
-                    Graphics::Color::paint(255, 0, 255);
+            direction.Normalize();
 
-                Graphics::DrawLine(
-                    static_cast<int>(obj.transform.position.x),
-                    static_cast<int>(obj.transform.position.y),
-                    static_cast<int>(obj.transform.position.x + 100.0f),
-                    static_cast<int>(obj.transform.position.y),
-                    color
+            g_camera->MoveCamera(
+                direction,
+                movement
+            );
+        }
+
+        // --------------------------------------------------------
+        // ANIMACIÓN DE CUBOS
+        // --------------------------------------------------------
+
+        if (scn == nullptr)
+            return;
+
+        for (auto& obj : scn->objects)
+        {
+            if (obj.type != SceneObjectType::Cube)
+                continue;
+
+            obj.transform.rotation.y +=
+                90.0f * static_cast<float>(deltaTime);
+
+            obj.transform.position.x =
+                std::sin(static_cast<float>(g_Time)) * 2.0f;
+
+            obj.transform.scale.x =
+                1.0f +
+                0.25f * std::sin(
+                    static_cast<float>(g_Time) * 2.0f
                 );
 
-                break;
-            }
-
-            case SceneObjectType::Rectangle:
-            {
-                Graphics::color color =
-                    Graphics::Color::paint(0, 255, 0);
-
-                Graphics::DrawRect(
-                    static_cast<int>(obj.transform.position.x),
-                    static_cast<int>(obj.transform.position.y),
-                    static_cast<int>(obj.width),
-                    static_cast<int>(obj.height),
-                    color
+            obj.transform.scale.y =
+                1.0f +
+                0.25f * std::cos(
+                    static_cast<float>(g_Time) * 2.0f
                 );
 
-                break;
-            }
-
-            case SceneObjectType::Circle:
-            {
-                Graphics::color color =
-                    Graphics::Color::paint(0, 155, 55);
-
-                // Estas llamadas aún no incorporan la matriz de vista.
-                Graphics::DrawCircle(
-                    bfp::Vector3D(55.0f, 0.0f, 5.0f),
-                    static_cast<int>(obj.radius),
-                    obj.transform.GetMatrix(),
-                    color
-                );
-
-                Graphics::DrawCircle(
-                    bfp::Vector3D(0.0f, 55.0f, 5.0f),
-                    static_cast<int>(obj.radius),
-                    obj.transform.GetMatrix(),
-                    color
-                );
-
-                Graphics::DrawCircle(
-                    bfp::Vector3D(0.0f, 0.0f, 5.0f),
-                    static_cast<int>(obj.radius),
-                    obj.transform.GetMatrix(),
-                    color
-                );
-
-                break;
-            }
-
-            case SceneObjectType::Cube:
-            {
-                Graphics::color color =
-                    Graphics::Color::paint(0, 0, 0);
-
-                Graphics::DrawCube(
-                    obj.transform.GetMatrix(),
-                    viewMatrix,
-                    color
-                );
-
-                break;
-            }
-
-            default:
-                break;
-            }
+            obj.transform.UpdateMatrix();
         }
     }
+
+
+    void Game::Render()
+    {
+        Graphics::Clear(0.04f, 0.04f, 0.06f, 1.0f);
+        Graphics::DrawTriangle();
+    }
+
 
     void Shutdown()
     {
@@ -259,5 +245,7 @@ namespace Game
 
         delete vfs;
         vfs = nullptr;
+
+        g_Time = 0.0;
     }
 }

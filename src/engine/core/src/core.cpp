@@ -1,15 +1,16 @@
 #include "../include/core.h"
+
 #include "../../window/include/thewindow.h"
 #include "../../time/include/time.h"
 #include "../../graphics/graphics.h"
 #include "../../game/include/game.h"
+#include "../../input/include/Input.h"
 
 #include <windows.h>
 
 namespace Core
 {
     static bool g_Running = true;
-
     static int g_TargetFPS = 0;
     static double g_TargetFrameTime = 0.0;
 
@@ -19,15 +20,14 @@ namespace Core
     {
         if (instance == nullptr || *instance == nullptr)
         {
-            static HINSTANCE defaultInst = GetModuleHandle(nullptr);
+            static HINSTANCE defaultInst =
+                GetModuleHandle(nullptr);
+
             instance = &defaultInst;
         }
 
         inst = instance;
-
-		//FPS limiter
         SetTargetFPS(144);
-
 
         if (!Window::Create(
             *inst,
@@ -42,7 +42,17 @@ namespace Core
         if (!Input::Init())
         {
             g_Running = false;
+            Window::Destroy();
             return;
+        }
+
+        if (!Input::SetMouseCapture(
+            Window::GetHandle(),
+            true))
+        {
+            OutputDebugStringA(
+                "AVISO: no se pudo capturar el raton.\n"
+            );
         }
 
         Time::Init();
@@ -50,24 +60,19 @@ namespace Core
         if (!Graphics::Init(Window::GetHandle()))
         {
             g_Running = false;
+            Input::Shutdown();
+            Window::Destroy();
             return;
         }
 
         g_Running = true;
     }
 
+
     void Run()
     {
-        LARGE_INTEGER frequency;
-        LARGE_INTEGER frameStart;
-        LARGE_INTEGER frameEnd;
-
-        QueryPerformanceFrequency(&frequency);
-
         while (g_Running)
         {
-            QueryPerformanceCounter(&frameStart);
-
             Window::PollEvents();
 
             if (Window::ShouldClose())
@@ -77,66 +82,23 @@ namespace Core
             }
 
             Input::Update();
-
             Time::Update();
 
             const double deltaTime = Time::DeltaTime();
 
             Game::Update(deltaTime);
+
+            // Limpiar el framebuffer antes de dibujar el juego.
+            //Graphics::Clear(0.04f, 0.04f, 0.06f, 1.0f);
+
+            // Renderizar la escena.
             Game::Render();
 
+            // Presentar el framebuffer en la ventana.
             Graphics::Display();
-
-            // FPS limiter
-            if (g_TargetFPS > 0)
-            {
-                QueryPerformanceCounter(&frameEnd);
-
-                const double frameTime =
-                    static_cast<double>(
-                        frameEnd.QuadPart - frameStart.QuadPart
-                        ) /
-                    static_cast<double>(frequency.QuadPart);
-
-                const double remaining =
-                    g_TargetFrameTime - frameTime;
-
-                if (remaining > 0.0)
-                {
-                    // Dormimos la mayor parte del tiempo restante.
-                    // Dejamos un pequeño margen para evitar pasarnos.
-                    if (remaining > 0.002)
-                    {
-                        DWORD sleepTime =
-                            static_cast<DWORD>(
-                                (remaining - 0.001) * 1000.0
-                                );
-
-                        if (sleepTime > 0)
-                            Sleep(sleepTime);
-                    }
-
-                    // Espera de alta precisión para completar el frame.
-                    do
-                    {
-                        QueryPerformanceCounter(&frameEnd);
-
-                        const double elapsed =
-                            static_cast<double>(
-                                frameEnd.QuadPart - frameStart.QuadPart
-                                ) /
-                            static_cast<double>(frequency.QuadPart);
-
-                        if (elapsed >= g_TargetFrameTime)
-                            break;
-
-                        YieldProcessor();
-
-                    } while (true);
-                }
-            }
         }
     }
+
 
     void Shutdown()
     {
@@ -152,15 +114,10 @@ namespace Core
 
         g_TargetFPS = fps;
 
-        if (g_TargetFPS > 0)
-        {
-            g_TargetFrameTime =
-                1.0 / static_cast<double>(g_TargetFPS);
-        }
-        else
-        {
-            g_TargetFrameTime = 0.0;
-        }
+        g_TargetFrameTime =
+            (g_TargetFPS > 0)
+            ? 1.0 / static_cast<double>(g_TargetFPS)
+            : 0.0;
     }
 
     int GetTargetFPS()

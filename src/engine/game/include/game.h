@@ -4,6 +4,7 @@
 #include "../../data/include/scene.h"
 #include "../../data/include/virtualFileSystem.h"
 #include "../../maths/include/Camera.h"
+#include "../../window/include/thewindow.h"
 
 namespace Game
 {

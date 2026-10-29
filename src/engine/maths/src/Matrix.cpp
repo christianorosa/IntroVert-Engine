@@ -718,36 +718,94 @@ void Matrix4x4::RotateZ(double angle)
 }
 
 
+
 void Matrix4x4::CreateViewMatrix(
     Vector3D pos,
     Vector3D dir,
     Vector3D up,
     Vector3D right)
 {
+    if (dir.Magnitude() < 0.00001f)
+        return;
+
     dir.Normalize();
-    up.Normalize();
-    right.Normalize();
 
-    matrix[0] = right.x;
-    matrix[4] = right.y;
-    matrix[8] = right.z;
-    matrix[12] = -right.Dot3(pos);
+    // Reconstruir una base ortonormal coherente con una
+    // cámara que mira hacia -Z en espacio de vista.
+    Vector3D forward = dir;
+    Vector3D side = forward.CrossProduct(up);
 
-    matrix[1] = up.x;
-    matrix[5] = up.y;
-    matrix[9] = up.z;
-    matrix[13] = -up.Dot3(pos);
+    if (side.Magnitude() < 0.00001f)
+        return;
 
-    matrix[2] = dir.x;
-    matrix[6] = dir.y;
-    matrix[10] = dir.z;
-    matrix[14] = -dir.Dot3(pos);
+    side.Normalize();
+
+    Vector3D cameraUp = side.CrossProduct(forward);
+    cameraUp.Normalize();
+
+    matrix[0] = side.x;
+    matrix[4] = side.y;
+    matrix[8] = side.z;
+    matrix[12] = -side.Dot3(pos);
+
+    matrix[1] = cameraUp.x;
+    matrix[5] = cameraUp.y;
+    matrix[9] = cameraUp.z;
+    matrix[13] = -cameraUp.Dot3(pos);
+
+    matrix[2] = -forward.x;
+    matrix[6] = -forward.y;
+    matrix[10] = -forward.z;
+    matrix[14] = forward.Dot3(pos);
 
     matrix[3] = 0.0f;
     matrix[7] = 0.0f;
     matrix[11] = 0.0f;
     matrix[15] = 1.0f;
 }
+
+
+void Matrix4x4::CreatePerspectiveMatrix(
+    float fovYRadians,
+    float aspectRatio,
+    float nearPlane,
+    float farPlane)
+{
+    Zero();
+
+    if (aspectRatio <= 0.0f ||
+        nearPlane <= 0.0f ||
+        farPlane <= nearPlane ||
+        fovYRadians <= 0.0f ||
+        fovYRadians >= 3.14159265358979323846f)
+    {
+        Identity();
+        return;
+    }
+
+    const float tanHalfFov = tanf(fovYRadians * 0.5f);
+
+    if (fabsf(tanHalfFov) < 0.00001f)
+    {
+        Identity();
+        return;
+    }
+
+    const float f = 1.0f / tanHalfFov;
+
+    matrix[0] = f / aspectRatio;
+    matrix[5] = f;
+    matrix[10] = -(farPlane + nearPlane) /
+        (farPlane - nearPlane);
+    matrix[11] = -1.0f;
+
+    matrix[14] = -(2.0f * farPlane * nearPlane) /
+        (farPlane - nearPlane);
+
+    matrix[15] = 0.0f;
+}
+
+
 
 
 END_ENGINE_NAMESPACE

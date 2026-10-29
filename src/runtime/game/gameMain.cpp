@@ -7,6 +7,44 @@
 
 int main()
 {
+
+    std::printf(
+        "Directorio de trabajo:\n%s\n\n",
+        std::filesystem::current_path()
+        .string().c_str()
+    );
+
+    std::printf(
+        "Existe ./assets: %s\n",
+        std::filesystem::exists("assets") ? "SI" : "NO"
+    );
+
+    std::printf(
+        "Existe ./game.bfa: %s\n",
+        std::filesystem::exists("game.bfa") ? "SI" : "NO"
+    );
+
+    std::printf(
+        "Existe ../assets: %s\n",
+        std::filesystem::exists("../assets") ? "SI" : "NO"
+    );
+
+    std::printf(
+        "Existe ../../assets: %s\n",
+        std::filesystem::exists("../../assets") ? "SI" : "NO"
+    );
+
+    std::printf(
+        "Existe ../game.bfa: %s\n",
+        std::filesystem::exists("../game.bfa") ? "SI" : "NO"
+    );
+
+    std::printf(
+        "Existe ../../game.bfa: %s\n\n",
+        std::filesystem::exists("../../game.bfa") ? "SI" : "NO"
+    );
+
+
     HINSTANCE currentInstance = GetModuleHandle(NULL);
     Core::inst = &currentInstance;
 
