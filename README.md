@@ -33,7 +33,7 @@ The legacy GDI GUI sources are retained for reference and are not linked into th
 | --- | --- |
 | #01 | [Creating my own C++ Game Engine from scratch — OpenGL and ImGui](https://youtu.be/gsJ3Bk4by4w) |
 | #02 | [From GDI to OpenGL and Dear ImGui](https://youtu.be/tkmsdBG31Ag) |
-| #03 | Architecture and C++ source code (publication pending) |
+| #03 | [Engine architecture and C++ source code](https://youtu.be/LzU7h6Q0BmQ) |
 
 [YouTube channel](https://www.youtube.com/@christian-orosa) · [LinkedIn](https://www.linkedin.com/in/christian-orosa-gonzalez-developer/)
 
