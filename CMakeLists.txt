@@ -71,6 +71,8 @@ if(WIN32)
         src/editor/src/editorApp.cpp
         src/engine/core/src/core.cpp
         src/editor/src/editor.cpp
+        src/editor/panels/src/sceneHierarchyPanel.cpp
+        src/editor/panels/src/inspectorPanel.cpp
         src/engine/graphics/graphics.cpp
         src/engine/input/src/input.cpp
         src/engine/time/src/timeWin.cpp

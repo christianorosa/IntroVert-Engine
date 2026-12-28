@@ -1,5 +1,7 @@
 #include "../include/editor.h"
 #include "../include/editorContext.h"
+#include "../panels/include/sceneHierarchyPanel.h"
+#include "../panels/include/inspectorPanel.h"
 #include <imgui.h>
 
 namespace Editor
@@ -44,9 +46,8 @@ namespace Editor
         // Submit the dockspace before any dockable editor windows.
         ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
 
-        if (ImGui::Begin("Scene"))
-            ImGui::Text("Objects: %zu", s_Context.scene.objects.size());
-        ImGui::End();
+        SceneHierarchyPanel::Render(s_Context);
+        InspectorPanel::Render(s_Context);
 
         if (s_Context.showDemoWindow)
             ImGui::ShowDemoWindow(&s_Context.showDemoWindow);
