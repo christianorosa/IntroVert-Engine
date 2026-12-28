@@ -1,5 +1,5 @@
-#ifndef _BFP_BOUNDING_BOX_H_
-#define _BFP_BOUNDING_BOX_H_
+#ifndef _INTROVERT_BOUNDING_BOX_H_
+#define _INTROVERT_BOUNDING_BOX_H_
 
 #include "NameSpace.h"
 #include "Vector3D.h"

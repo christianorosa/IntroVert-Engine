@@ -1,6 +1,6 @@
 # Third-party notices
 
-Blue Fruit source is distributed under the MIT license in `LICENSE`. Third-party components retain their own license terms and copyright notices; this file does not relicense those components.
+IntroVert Engine source is distributed under the MIT license in `LICENSE`. Third-party components retain their own license terms and copyright notices; this file does not relicense those components.
 
 | Component | Source and license | Role |
 | --- | --- | --- |

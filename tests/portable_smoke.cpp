@@ -8,11 +8,11 @@
 
 int main()
 {
-    const bfp::Vector3D vector(3.0f, 4.0f, 0.0f);
+    const IntroVert::Vector3D vector(3.0f, 4.0f, 0.0f);
     if (std::abs(vector.Magnitude() - 5.0f) > 0.0001f)
         return 1;
 
-    const auto fixture = std::filesystem::current_path() / "blue_fruit_smoke_fixture";
+    const auto fixture = std::filesystem::current_path() / "introvert_smoke_fixture";
     std::filesystem::create_directories(fixture);
     {
         std::ofstream sceneFile(fixture / "scene.json");
@@ -20,7 +20,7 @@ int main()
         if (!sceneFile)
             return 2;
     }
-    bfp::VirtualFileSystem vfs;
+    IntroVert::VirtualFileSystem vfs;
     Scene scene;
     const bool mounted = vfs.MountDirectory(fixture.string().c_str());
     const bool loaded = mounted && sceneLoader::LoadScene("scene.json", scene, vfs);

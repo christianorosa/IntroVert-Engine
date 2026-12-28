@@ -41,7 +41,7 @@ namespace Core
                 *inst,
                 800,
                 600,
-                L"Destruction system by objects and time"))
+                L"IntroVert Engine"))
         {
             OutputDebugStringA(
                 "ERROR: no se pudo crear la ventana.\n");

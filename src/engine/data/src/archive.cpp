@@ -5,7 +5,7 @@
 #include <limits>
 
 
-namespace bfp
+namespace IntroVert
 {
     namespace
     {

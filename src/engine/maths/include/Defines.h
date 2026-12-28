@@ -1,5 +1,5 @@
-#ifndef _BFP_DEFINES_H_
-#define _BFP_DEFINES_H_
+#ifndef _INTROVERT_DEFINES_H_
+#define _INTROVERT_DEFINES_H_
 
 enum BFP_FILE_TYPE { BFP_TEXT_FILE = 1, BFP_BINARY_FILE };
 

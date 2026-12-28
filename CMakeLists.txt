@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(BlueFruit VERSION 0.2.0 LANGUAGES C CXX)
+project(IntroVert VERSION 0.3.0 LANGUAGES C CXX)
 
 include(CTest)
 set(CMAKE_CXX_STANDARD 17)
@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Platform-independent foundation; also builds and tests on Linux.
-add_library(blue_fruit_model STATIC
+add_library(introvert_model STATIC
     src/engine/data/src/archive.cpp
     src/engine/data/src/endian.cpp
     src/engine/data/src/file.cpp
@@ -25,16 +25,16 @@ add_library(blue_fruit_model STATIC
     src/engine/maths/src/Vector3D.cpp
     src/editor/src/editorMain.cpp
 )
-target_include_directories(blue_fruit_model PUBLIC src)
+target_include_directories(introvert_model PUBLIC src)
 if(MSVC)
-    target_compile_options(blue_fruit_model PRIVATE /utf-8 /W3)
-    target_compile_definitions(blue_fruit_model PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_options(introvert_model PRIVATE /utf-8 /W3)
+    target_compile_definitions(introvert_model PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
 if(BUILD_TESTING)
-    add_executable(blue_fruit_smoke tests/portable_smoke.cpp)
-    target_link_libraries(blue_fruit_smoke PRIVATE blue_fruit_model)
-    add_test(NAME blue_fruit_smoke COMMAND blue_fruit_smoke)
+    add_executable(introvert_smoke tests/portable_smoke.cpp)
+    target_link_libraries(introvert_smoke PRIVATE introvert_model)
+    add_test(NAME introvert_smoke COMMAND introvert_smoke)
 endif()
 
 # The renderer and native editor currently use Win32 and WGL.
@@ -51,9 +51,9 @@ if(WIN32)
         GIT_TAG f5befd2d29e66809cd1110a152e375a7f1981f06 # v1.91.9b
     )
     FetchContent_MakeAvailable(glad imgui)
-    glad_add_library(blue_fruit_glad STATIC REPRODUCIBLE API gl:core=3.3 EXTENSIONS NONE)
+    glad_add_library(introvert_glad STATIC REPRODUCIBLE API gl:core=3.3 EXTENSIONS NONE)
 
-    add_library(blue_fruit_imgui STATIC
+    add_library(introvert_imgui STATIC
         ${imgui_SOURCE_DIR}/imgui.cpp
         ${imgui_SOURCE_DIR}/imgui_draw.cpp
         ${imgui_SOURCE_DIR}/imgui_tables.cpp
@@ -62,12 +62,12 @@ if(WIN32)
         ${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp
         ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
     )
-    target_include_directories(blue_fruit_imgui PUBLIC ${imgui_SOURCE_DIR})
-    target_link_libraries(blue_fruit_imgui PUBLIC user32 gdi32 dwmapi imm32 opengl32)
-    target_compile_definitions(blue_fruit_imgui PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+    target_include_directories(introvert_imgui PUBLIC ${imgui_SOURCE_DIR})
+    target_link_libraries(introvert_imgui PUBLIC user32 gdi32 dwmapi imm32 opengl32)
+    target_compile_definitions(introvert_imgui PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
     # Legacy GDI UI sources remain for reference; Dear ImGui is the active backend.
-    add_executable(blue-fruit
+    add_executable(IntroVert
         src/runtime/game/gameMain.cpp
         src/engine/core/src/core.cpp
         src/engine/game/src/game.cpp
@@ -77,11 +77,11 @@ if(WIN32)
         src/engine/window/src/thewindow.cpp
         src/editor/gui/src/imguiLayer.cpp
     )
-    target_link_libraries(blue-fruit PRIVATE blue_fruit_model blue_fruit_glad blue_fruit_imgui opengl32 user32 gdi32)
-    target_compile_definitions(blue-fruit PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+    target_link_libraries(IntroVert PRIVATE introvert_model introvert_glad introvert_imgui opengl32 user32 gdi32)
+    target_compile_definitions(IntroVert PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
     if(MSVC)
-        target_compile_options(blue-fruit PRIVATE /utf-8 /W3)
-        set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT blue-fruit)
+        target_compile_options(IntroVert PRIVATE /utf-8 /W3)
+        set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT IntroVert)
     endif()
 else()
     message(STATUS "Non-Windows build: only portable maths/data and smoke tests are available.")

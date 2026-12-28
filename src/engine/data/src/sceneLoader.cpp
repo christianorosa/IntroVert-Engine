@@ -56,7 +56,7 @@ namespace sceneLoader
         bool ParseVector3(
             const std::string& json,
             const char* key,
-            bfp::Vector3D& value)
+            IntroVert::Vector3D& value)
         {
             const std::string search =
                 "\"" + std::string(key) + "\"";
@@ -188,7 +188,7 @@ namespace sceneLoader
     bool LoadScene(
         const char* filename,
         Scene& scene,
-        bfp::VirtualFileSystem& vfs)
+        IntroVert::VirtualFileSystem& vfs)
     {
         if (filename == nullptr)
             return false;
@@ -306,15 +306,15 @@ namespace sceneLoader
             object.type = ParseObjectType(type);
 
             // Transformación.
-            bfp::Vector3D position(
+            IntroVert::Vector3D position(
                 0.0f, 0.0f, 0.0f
             );
 
-            bfp::Vector3D rotation(
+            IntroVert::Vector3D rotation(
                 0.0f, 0.0f, 0.0f
             );
 
-            bfp::Vector3D scale(
+            IntroVert::Vector3D scale(
                 1.0f, 1.0f, 1.0f
             );
 

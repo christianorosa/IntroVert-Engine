@@ -1,5 +1,5 @@
-#ifndef _BFP_ORIENTED_BOUNDING_BOX_H_
-#define _BFP_ORIENTED_BOUNDING_BOX_H_
+#ifndef _INTROVERT_ORIENTED_BOUNDING_BOX_H_
+#define _INTROVERT_ORIENTED_BOUNDING_BOX_H_
 
 #include <math.h>
 #include "NameSpace.h"

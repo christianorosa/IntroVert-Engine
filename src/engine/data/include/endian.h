@@ -1,6 +1,6 @@
 #pragma once
 
-namespace bfp
+namespace IntroVert
 {
     enum class EndianType
     {

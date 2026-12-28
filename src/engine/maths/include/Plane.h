@@ -1,5 +1,5 @@
-#ifndef _BFP_PLANE_H_
-#define _BFP_PLANE_H_
+#ifndef _INTROVERT_PLANE_H_
+#define _INTROVERT_PLANE_H_
 
 #include "NameSpace.h"
 #include "Defines.h"

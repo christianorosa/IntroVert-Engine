@@ -1,6 +1,6 @@
 #pragma once
 
-namespace bfp
+namespace IntroVert
 {
     struct Vector2D
     {

@@ -3,7 +3,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace bfp
+namespace IntroVert
 {
     Endian::Endian()
         : m_systemEndian(EndianType::Unknown)

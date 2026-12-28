@@ -57,7 +57,7 @@ python -m pip install -r requirements-build.txt
 cmake -S . -B build -A x64
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
-.\build\Release\blue-fruit.exe
+.\build\Release\IntroVert.exe
 ```
 
 With Visual Studio 2022, you can explicitly select the generator with `cmake -S . -B build -G "Visual Studio 17 2022" -A x64`. CMake generates the Visual Studio projects in `build/`; the old root solution was tied to the original local project layout and is not the supported build entry point. You can also open the repository folder in Visual Studio as a CMake project.

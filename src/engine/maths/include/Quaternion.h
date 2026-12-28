@@ -1,5 +1,5 @@
-#ifndef _BFP_QUATERNION_H_
-#define _BFP_QUATERNION_H_
+#ifndef _INTROVERT_QUATERNION_H_
+#define _INTROVERT_QUATERNION_H_
 
 #include "NameSpace.h"
 #include "Vector3D.h"

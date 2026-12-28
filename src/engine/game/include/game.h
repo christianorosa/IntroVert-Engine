@@ -8,9 +8,9 @@
 
 namespace Game
 {
-    extern bfp::Camera* g_camera;
+    extern IntroVert::Camera* g_camera;
     extern Scene* scn;
-    extern bfp::VirtualFileSystem* vfs;
+    extern IntroVert::VirtualFileSystem* vfs;
 
     void Init();
     void Update(double deltaTime);

@@ -1,5 +1,5 @@
-#ifndef _BFP_MATRIX_H_
-#define _BFP_MATRIX_H_
+#ifndef _INTROVERT_MATRIX_H_
+#define _INTROVERT_MATRIX_H_
 
 #include "NameSpace.h"
 #include "Defines.h"

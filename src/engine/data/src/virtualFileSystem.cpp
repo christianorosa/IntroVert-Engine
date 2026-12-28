@@ -4,7 +4,7 @@
 #include <memory>
 
 
-namespace bfp
+namespace IntroVert
 {
     VirtualFileSystem::~VirtualFileSystem()
     {

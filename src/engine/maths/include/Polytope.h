@@ -1,5 +1,5 @@
-#ifndef _BFP_POLYTOPE_H_
-#define _BFP_POLYTOPE_H_
+#ifndef _INTROVERT_POLYTOPE_H_
+#define _INTROVERT_POLYTOPE_H_
 
 #include "NameSpace.h"
 #include "Vector3D.h"

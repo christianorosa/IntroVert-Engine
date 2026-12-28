@@ -1,5 +1,5 @@
-#ifndef _BFP_CAMERA_H_
-#define _BFP_CAMERA_H_
+#ifndef _INTROVERT_CAMERA_H_
+#define _INTROVERT_CAMERA_H_
 
 #include "NameSpace.h"
 #include "../include/Vector3D.h"

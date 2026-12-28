@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace bfp
+namespace IntroVert
 {
     constexpr char ARCHIVE_ID[4] =
     {

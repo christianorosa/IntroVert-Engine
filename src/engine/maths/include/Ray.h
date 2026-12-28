@@ -1,5 +1,5 @@
-#ifndef _BFP_RAY_H_
-#define _BFP_RAY_H_
+#ifndef _INTROVERT_RAY_H_
+#define _INTROVERT_RAY_H_
 
 #include "NameSpace.h"
 #include "Vector3D.h"

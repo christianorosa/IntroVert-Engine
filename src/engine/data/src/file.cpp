@@ -1,6 +1,6 @@
 #include "../include/file.h"
 
-namespace bfp
+namespace IntroVert
 {
     // ============================================================
     // FileInputStream

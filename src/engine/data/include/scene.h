@@ -27,7 +27,7 @@ struct SceneObject
 
     SceneObjectType type = SceneObjectType::Line;
 
-    bfp::Transform transform;
+    IntroVert::Transform transform;
 
     SceneColor color;
 

@@ -11,9 +11,9 @@
 
 namespace Game
 {
-    bfp::Camera* g_camera = nullptr;
+    IntroVert::Camera* g_camera = nullptr;
     Scene* scn = nullptr;
-    bfp::VirtualFileSystem* vfs = nullptr;
+    IntroVert::VirtualFileSystem* vfs = nullptr;
 
     namespace
     {
@@ -26,10 +26,10 @@ namespace Game
         g_Time = 0.0;
 
         scn = new Scene();
-        g_camera = new bfp::Camera();
-        vfs = new bfp::VirtualFileSystem();
+        g_camera = new IntroVert::Camera();
+        vfs = new IntroVert::VirtualFileSystem();
 
-        bfp::Vector3D cameraPosition(
+        IntroVert::Vector3D cameraPosition(
             0.0f, 0.0f, -5.0f
         );
 
@@ -149,11 +149,11 @@ namespace Game
         const float movement =
             CAMERA_SPEED * static_cast<float>(deltaTime);
 
-        bfp::Vector3D direction(
+        IntroVert::Vector3D direction(
             0.0f, 0.0f, 0.0f
         );
 
-        bfp::Vector3D forward =
+        IntroVert::Vector3D forward =
             g_camera->GetLookDirection() -
             g_camera->GetPosition();
 
@@ -163,7 +163,7 @@ namespace Game
         if (forward.Magnitude() > 0.00001f)
             forward.Normalize();
 
-        bfp::Vector3D right =
+        IntroVert::Vector3D right =
             g_camera->GetRightDirection();
 
         right.y = 0.0f;

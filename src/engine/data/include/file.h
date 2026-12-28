@@ -2,7 +2,7 @@
 
 #include <fstream>
 
-namespace bfp
+namespace IntroVert
 {
     enum class FileType
     {
