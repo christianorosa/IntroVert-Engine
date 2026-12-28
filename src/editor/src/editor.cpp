@@ -2,6 +2,7 @@
 #include "../include/editorContext.h"
 #include "../panels/include/sceneHierarchyPanel.h"
 #include "../panels/include/inspectorPanel.h"
+#include "../panels/include/viewportPanel.h"
 #include <imgui.h>
 
 namespace Editor
@@ -48,6 +49,7 @@ namespace Editor
 
         SceneHierarchyPanel::Render(s_Context);
         InspectorPanel::Render(s_Context);
+        ViewportPanel::Render();
 
         if (s_Context.showDemoWindow)
             ImGui::ShowDemoWindow(&s_Context.showDemoWindow);
@@ -55,6 +57,7 @@ namespace Editor
 
     void Shutdown()
     {
+        ViewportPanel::Shutdown();
         s_Context = EditorContext{};
         s_Initialized = false;
     }
