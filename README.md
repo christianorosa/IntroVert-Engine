@@ -1,6 +1,6 @@
-# Blue Fruit Project
+# IntroVert Engine
 
-Blue Fruit is a custom game engine and editor written in C++17. It is an early development project focused on engine architecture, graphics programming, native Windows systems, and tools programming.
+IntroVert Engine (formerly Blue Fruit Project) is a custom game engine and editor written in C++17. It is an early development project focused on engine architecture, graphics programming, native Windows systems, and tools programming.
 
 ## Current milestone
 
@@ -51,8 +51,8 @@ Prerequisites:
 From a developer PowerShell in the repository:
 
 ```powershell
-git clone https://github.com/christianorosa/blue-fruit-project.git
-cd blue-fruit-project
+git clone https://github.com/christianorosa/IntroVert-Engine.git
+cd IntroVert-Engine
 python -m pip install -r requirements-build.txt
 cmake -S . -B build -A x64
 cmake --build build --config Release --parallel
@@ -85,6 +85,11 @@ The engine source is licensed under the [MIT License](LICENSE). CMake downloads 
 | [Jinja2](https://pypi.org/project/Jinja2/3.1.6/) / [MarkupSafe](https://pypi.org/project/MarkupSafe/3.0.2/) | 3.1.6 / 3.0.2 | Build-time Python dependencies for GLAD |
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) for license details. The Windows SDK and system OpenGL library are provided by the development environment.
+
+## Development branches
+
+- `main`: stable foundation (v0.2.0).
+- [`v0.3.0-introvert`](https://github.com/christianorosa/IntroVert-Engine/tree/v0.3.0-introvert): active development of the engine and editor.
 
 ## Status
 
