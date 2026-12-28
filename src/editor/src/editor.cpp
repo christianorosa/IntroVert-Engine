@@ -41,6 +41,9 @@ namespace Editor
             ImGui::EndMainMenuBar();
         }
 
+        // Submit the dockspace before any dockable editor windows.
+        ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+
         if (ImGui::Begin("Scene"))
             ImGui::Text("Objects: %zu", s_Context.scene.objects.size());
         ImGui::End();

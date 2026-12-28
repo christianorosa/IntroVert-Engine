@@ -48,7 +48,7 @@ if(WIN32)
     )
     FetchContent_Declare(imgui
         GIT_REPOSITORY https://github.com/ocornut/imgui.git
-        GIT_TAG f5befd2d29e66809cd1110a152e375a7f1981f06 # v1.91.9b
+        GIT_TAG 4806a1924ff6181180bf5e4b8b79ab4394118875 # v1.91.9b-docking
     )
     FetchContent_MakeAvailable(glad imgui)
     glad_add_library(introvert_glad STATIC REPRODUCIBLE API gl:core=3.3 EXTENSIONS NONE)

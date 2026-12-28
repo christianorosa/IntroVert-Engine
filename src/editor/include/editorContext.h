@@ -7,6 +7,6 @@ namespace Editor
     struct EditorContext
     {
         Scene scene;
-        bool showDemoWindow = true;
+        bool showDemoWindow = false;
     };
 }
