@@ -68,9 +68,9 @@ if(WIN32)
 
     # Legacy GDI UI sources remain for reference; Dear ImGui is the active backend.
     add_executable(IntroVert
-        src/runtime/game/gameMain.cpp
+        src/editor/src/editorApp.cpp
         src/engine/core/src/core.cpp
-        src/engine/game/src/game.cpp
+        src/editor/src/editor.cpp
         src/engine/graphics/graphics.cpp
         src/engine/input/src/input.cpp
         src/engine/time/src/timeWin.cpp

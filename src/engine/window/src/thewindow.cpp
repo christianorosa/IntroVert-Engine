@@ -63,7 +63,6 @@ namespace Window
         case WM_CLOSE:
         {
             s_shouldClose = true;
-            DestroyWindow(hWnd);
             return 0;
         }
 
@@ -102,7 +101,7 @@ namespace Window
         wc.lpfnWndProc = WindowProc;
         wc.hInstance = s_instance;
         wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-        wc.lpszClassName = L"BlueFruitWindowClass";
+        wc.lpszClassName = L"IntroVertWindowClass";
 
         if (!RegisterClassExW(&wc))
         {
@@ -198,7 +197,7 @@ namespace Window
         if (s_instance != nullptr)
         {
             UnregisterClassW(
-                L"BlueFruitWindowClass",
+                L"IntroVertWindowClass",
                 s_instance);
 
             s_instance = nullptr;

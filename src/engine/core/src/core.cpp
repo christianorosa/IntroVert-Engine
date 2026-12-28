@@ -4,7 +4,7 @@
 #include "../../window/include/thewindow.h"
 #include "../../time/include/time.h"
 #include "../../graphics/graphics.h"
-#include "../../game/include/game.h"
+#include "../../../editor/include/editor.h"
 #include "../../input/include/input.h"
 #include "../../../editor/gui/include/imguiLayer.h"
 
@@ -22,7 +22,7 @@ namespace Core
     // Inicialización del motor
     // ---------------------------------------------------------
 
-    void Init(HINSTANCE* instance)
+    bool Init(HINSTANCE* instance)
     {
         if (instance == nullptr || *instance == nullptr)
         {
@@ -45,7 +45,7 @@ namespace Core
         {
             OutputDebugStringA(
                 "ERROR: no se pudo crear la ventana.\n");
-            return;
+            return false;
         }
 
         // 2. Inicializar el sistema de entrada.
@@ -55,7 +55,7 @@ namespace Core
                 "ERROR: no se pudo inicializar Input.\n");
 
             Window::Destroy();
-            return;
+            return false;
         }
 
         // No capturar el ratón al iniciar el editor.
@@ -73,7 +73,7 @@ namespace Core
             Input::Shutdown();
             Graphics::Shutdown();
             Window::Destroy();
-            return;
+            return false;
         }
 
         // 5. Inicializar ImGui con el contexto OpenGL activo.
@@ -86,13 +86,23 @@ namespace Core
             Graphics::Shutdown();
             Input::Shutdown();
             Window::Destroy();
-            return;
+            return false;
+        }
+
+        if (!Editor::Init())
+        {
+            ImGuiLayer::Shutdown();
+            Graphics::Shutdown();
+            Input::Shutdown();
+            Window::Destroy();
+            return false;
         }
 
         g_Running = true;
 
         OutputDebugStringA(
             "Core: inicialización completada.\n");
+        return true;
     }
 
 
@@ -132,9 +142,9 @@ namespace Core
             // Iniciar un nuevo frame de ImGui.
             ImGuiLayer::BeginFrame();
 
-            // Actualizar y dibujar el juego.
-            Game::Update(deltaTime);
-            Game::Render();
+            // Actualizar y dibujar el editor.
+            Editor::Update(deltaTime);
+            Editor::Render();
 
             // Dibujar la interfaz sobre la escena.
             ImGuiLayer::Render();
@@ -152,6 +162,8 @@ namespace Core
     void Shutdown()
     {
         g_Running = false;
+
+        Editor::Shutdown();
 
         // ImGui debe cerrarse antes de destruir el contexto OpenGL.
         ImGuiLayer::Shutdown();

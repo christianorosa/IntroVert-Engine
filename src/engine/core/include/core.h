@@ -7,7 +7,7 @@ namespace Core
 {
     extern HINSTANCE* inst;
 
-    void Init(HINSTANCE* instance);
+    bool Init(HINSTANCE* instance);
     void Run();
     void Shutdown();
 

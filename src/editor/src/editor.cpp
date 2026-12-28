@@ -1,0 +1,57 @@
+#include "../include/editor.h"
+#include "../include/editorContext.h"
+#include <imgui.h>
+
+namespace Editor
+{
+    namespace
+    {
+        bool s_Initialized = false;
+        EditorContext s_Context;
+    }
+
+    bool Init()
+    {
+        if (s_Initialized)
+            return true;
+        if (!ImGui::GetCurrentContext())
+            return false;
+        s_Context = EditorContext{};
+        s_Initialized = true;
+        return true;
+    }
+
+    void Update(double deltaTime)
+    {
+        (void)deltaTime;
+    }
+
+    void Render()
+    {
+        if (!s_Initialized)
+            return;
+
+        if (ImGui::BeginMainMenuBar())
+        {
+            if (ImGui::BeginMenu("View"))
+            {
+                ImGui::MenuItem("ImGui Demo", nullptr, &s_Context.showDemoWindow);
+                ImGui::EndMenu();
+            }
+            ImGui::EndMainMenuBar();
+        }
+
+        if (ImGui::Begin("Scene"))
+            ImGui::Text("Objects: %zu", s_Context.scene.objects.size());
+        ImGui::End();
+
+        if (s_Context.showDemoWindow)
+            ImGui::ShowDemoWindow(&s_Context.showDemoWindow);
+    }
+
+    void Shutdown()
+    {
+        s_Context = EditorContext{};
+        s_Initialized = false;
+    }
+}

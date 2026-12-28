@@ -13,7 +13,6 @@
 namespace ImGuiLayer
 {
     static bool s_Initialized = false;
-    static bool s_ShowDemo = true;
 
     bool Init()
     {
@@ -108,9 +107,6 @@ namespace ImGuiLayer
     {
         if (!s_Initialized)
             return;
-
-        if (s_ShowDemo)
-            ImGui::ShowDemoWindow(&s_ShowDemo);
 
         ImGui::Render();
 
