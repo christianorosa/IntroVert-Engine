@@ -1,6 +1,7 @@
 #include "../include/inspectorPanel.h"
 #include "../../include/editorContext.h"
 #include <imgui.h>
+#include <cmath>
 
 namespace Editor::InspectorPanel
 {
@@ -18,11 +19,19 @@ namespace Editor::InspectorPanel
             return "Unknown";
         }
 
-        void ShowVector(const char* label, const IntroVert::Vector3D& value)
+        bool EditVector(const char* label, IntroVert::Vector3D& value, float speed)
         {
-            ImGui::Text("%s: %.3f, %.3f, %.3f", label,
-                static_cast<double>(value.x), static_cast<double>(value.y),
-                static_cast<double>(value.z));
+            float components[3] = { value.x, value.y, value.z };
+            if (!ImGui::DragFloat3(label, components, speed, 0.0f, 0.0f, "%.3f"))
+                return false;
+
+            if (!std::isfinite(components[0]) ||
+                !std::isfinite(components[1]) ||
+                !std::isfinite(components[2]))
+                return false;
+
+            value = IntroVert::Vector3D(components[0], components[1], components[2]);
+            return true;
         }
     }
 
@@ -30,7 +39,7 @@ namespace Editor::InspectorPanel
     {
         if (ImGui::Begin("Inspector"))
         {
-            const SceneObject* object = context.GetSelectedObject();
+            SceneObject* object = context.GetSelectedObject();
             if (!object)
                 ImGui::TextDisabled("No object selected");
             else
@@ -39,9 +48,23 @@ namespace Editor::InspectorPanel
                 ImGui::Text("Type: %s", TypeName(object->type));
                 ImGui::Separator();
                 ImGui::TextUnformatted("Transform");
-                ShowVector("Position", object->transform.position);
-                ShowVector("Rotation", object->transform.rotation);
-                ShowVector("Scale", object->transform.scale);
+                ImGui::PushID(object);
+                auto& transform = object->transform;
+                bool changed = EditVector("Position", transform.position, 0.1f);
+                changed |= EditVector("Rotation (deg)", transform.rotation, 1.0f);
+                changed |= EditVector("Scale", transform.scale, 0.05f);
+
+                if (ImGui::Button("Reset Transform"))
+                {
+                    transform.position = IntroVert::Vector3D(0.0f, 0.0f, 0.0f);
+                    transform.rotation = IntroVert::Vector3D(0.0f, 0.0f, 0.0f);
+                    transform.scale = IntroVert::Vector3D(1.0f, 1.0f, 1.0f);
+                    changed = true;
+                }
+
+                if (changed)
+                    transform.UpdateMatrix();
+                ImGui::PopID();
             }
         }
         ImGui::End();
