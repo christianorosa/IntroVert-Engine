@@ -1,6 +1,10 @@
 #pragma once
-namespace Editor::ViewportPanel
+namespace Editor
 {
-    void Render();
-    void Shutdown();
+    struct EditorContext;
+    namespace ViewportPanel
+    {
+        void Render(EditorContext& context);
+        void Shutdown();
+    }
 }

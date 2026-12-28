@@ -24,6 +24,7 @@ add_library(introvert_model STATIC
     src/engine/maths/src/Transform.cpp
     src/engine/maths/src/Vector3D.cpp
     src/editor/src/editorMain.cpp
+    src/editor/src/editorCamera.cpp
 )
 target_include_directories(introvert_model PUBLIC src)
 if(MSVC)

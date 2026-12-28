@@ -1,16 +1,22 @@
 #include "../include/viewportPanel.h"
 #include "../../../engine/graphics/framebuffer.h"
+#include "../../include/editorContext.h"
 #include <imgui.h>
 
 namespace Editor::ViewportPanel
 {
-    namespace { Graphics::Framebuffer s_Framebuffer; }
+    namespace { Graphics::Framebuffer s_Framebuffer; bool s_Navigating = false; }
 
-    void Render()
+    void Render(EditorContext& context)
     {
         ImGui::SetNextWindowSize(ImVec2(480, 320), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Viewport"))
         {
+            if (ImGui::Button("Reset Camera"))
+                context.camera.Reset();
+            const auto position = context.camera.GetPosition();
+            ImGui::Text("Camera: %.2f, %.2f, %.2f", position.x, position.y, position.z);
+            bool navigating = false;
             const ImVec2 size = ImGui::GetContentRegionAvail();
             if (size.x >= 1.0f && size.y >= 1.0f)
             {
@@ -19,13 +25,31 @@ namespace Editor::ViewportPanel
                 {
                     ImGui::Image(static_cast<ImTextureID>(s_Framebuffer.GetColorTexture()),
                         size, ImVec2(0, 1), ImVec2(1, 0));
+                    const bool hovered = ImGui::IsItemHovered();
+                    navigating = hovered && ImGui::IsMouseDown(ImGuiMouseButton_Right)
+                        && (s_Navigating || ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+                        && !ImGui::GetIO().WantTextInput;
+                    if (navigating)
+                    {
+                        const auto axis = [](ImGuiKey positive, ImGuiKey negative)
+                        {
+                            return float(ImGui::IsKeyDown(positive)) - float(ImGui::IsKeyDown(negative));
+                        };
+                        const auto delta = ImGui::GetIO().MouseDelta;
+                        context.camera.Navigate(axis(ImGuiKey_W, ImGuiKey_S),
+                            axis(ImGuiKey_D, ImGuiKey_A), axis(ImGuiKey_E, ImGuiKey_Q),
+                            s_Navigating ? delta.x : 0.0f, s_Navigating ? delta.y : 0.0f,
+                            ImGui::GetIO().KeyShift, context.deltaTime);
+                    }
                 }
                 else
                     ImGui::TextUnformatted("Framebuffer unavailable");
             }
+            s_Navigating = navigating;
         }
+        else s_Navigating = false;
         ImGui::End();
     }
 
-    void Shutdown() { s_Framebuffer.Destroy(); }
+    void Shutdown() { s_Framebuffer.Destroy(); s_Navigating = false; }
 }

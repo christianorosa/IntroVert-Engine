@@ -61,7 +61,7 @@ namespace Editor
 
     void Update(double deltaTime)
     {
-        (void)deltaTime;
+        s_Context.deltaTime = deltaTime;
     }
 
     void Render()
@@ -87,7 +87,7 @@ namespace Editor
 
         SceneHierarchyPanel::Render(s_Context);
         InspectorPanel::Render(s_Context);
-        ViewportPanel::Render();
+        ViewportPanel::Render(s_Context);
 
         if (s_Context.showDemoWindow)
             ImGui::ShowDemoWindow(&s_Context.showDemoWindow);
