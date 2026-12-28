@@ -1,74 +1,91 @@
 # Blue Fruit Project
 
-**Blue Fruit** is a custom C++ game engine developed from the ground up, focused on rendering, game systems, engine architecture, and editor tooling. The project aims to provide a dedicated foundation for building 2D and 3D games without relying on third-party game engine frameworks.
+Blue Fruit is a custom game engine and editor written in C++17. It is an early development project focused on engine architecture, graphics programming, native Windows systems, and tools programming.
 
-The engine is currently under active development, with an emphasis on understanding and implementing the core technologies behind a game engine.
+## Current milestone
 
-## Overview
+- Win32 window creation and native event handling.
+- OpenGL 3.3 Core context through WGL and GLAD.
+- GPU-rendered test triangle (shader program, VAO and VBO).
+- Dear ImGui editor integration with Win32 and OpenGL 3 backends.
+- Input and timing systems, maths library, virtual file system, and an experimental scene loader.
 
-Blue Fruit is designed to evolve into a modular game engine with its own rendering pipeline, runtime systems, and development tools.
+The current renderer demonstrates a triangle and an ImGui demo window. Scene rendering, a full editor, and a complete 2D/3D engine remain work in progress.
 
-Current development focuses on:
+## Architecture
 
-- Core engine architecture and initialization.
-- Native Windows window management.
-- OpenGL rendering.
-- Dear ImGui integration for editor tooling.
-- Separation of engine systems into independent modules.
+| Directory | Responsibility |
+| --- | --- |
+| `src/engine/core` | Initialization, main loop, and shutdown |
+| `src/engine/graphics` | OpenGL context and rendering |
+| `src/engine/window` | Win32 windows and events |
+| `src/engine/input`, `src/engine/time` | Input state and frame timing |
+| `src/engine/maths`, `src/engine/data` | Vectors, matrices, transforms, archives, VFS, and scene loading |
+| `src/editor` | Editor and Dear ImGui integration |
+| `src/runtime/game` | Runtime entry point |
+| `tests` | Portable maths and scene/VFS smoke test |
 
-## Technologies
+The legacy GDI GUI sources are retained for reference and are not linked into the active renderer.
 
-| Technology | Purpose |
-|---|---|
-| C++ | Core engine development |
-| OpenGL 3.3 Core | Graphics rendering |
-| GLAD | OpenGL function loading |
-| Dear ImGui | Immediate-mode GUI and editor interface |
-| Win32 API | Native Windows window and event management |
-| Visual Studio | Development environment |
+## DevLogs
 
-## Current Features
+| Episode | Video |
+| --- | --- |
+| #01 | [Creating my own C++ Game Engine from scratch — OpenGL and ImGui](https://youtu.be/gsJ3Bk4by4w) |
+| #02 | [From GDI to OpenGL and Dear ImGui](https://youtu.be/tkmsdBG31Ag) |
+| #03 | Architecture and C++ source code (publication pending) |
 
-- Custom Win32 window creation and event handling.
-- OpenGL 3.3 Core context initialization.
-- Basic OpenGL rendering, including a test triangle.
-- Dear ImGui initialization and interactive demo interface.
-- Modular separation of core engine, graphics, input, timing, and window systems.
+[YouTube channel](https://www.youtube.com/@christian-orosa) · [LinkedIn](https://www.linkedin.com/in/christian-orosa-gonzalez-developer/)
 
-## Project Goals
+## Build from a fresh clone
 
-The long-term goal is to develop a custom 2D and 3D game engine with:
+### Windows (full engine)
 
-- A modular and maintainable engine architecture.
-- A dedicated editor interface.
-- Scene management and entity organization.
-- Rendering systems for 2D and 3D environments.
-- Input, timing, and runtime game systems.
-- Development tools integrated directly into the engine.
+Prerequisites:
 
-These are development goals, not a claim that all systems are currently implemented.
+- Visual Studio with Desktop development with C++ (MSVC and Windows SDK).
+- CMake 3.24 or newer, Git, and Python 3.12 with pip.
+- Internet access for the first dependency download.
+- A graphics driver supporting OpenGL 3.3 Core to run the graphical demo.
 
-## Building
+From a developer PowerShell in the repository:
 
-Blue Fruit is currently developed for Windows using Visual Studio.
+```powershell
+git clone https://github.com/christianorosa/blue-fruit-project.git
+cd blue-fruit-project
+python -m pip install -r requirements-build.txt
+cmake -S . -B build -A x64
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+.\build\Release\blue-fruit.exe
+```
 
-To build the project:
+With Visual Studio 2022, you can explicitly select the generator with `cmake -S . -B build -G "Visual Studio 17 2022" -A x64`. CMake generates the Visual Studio projects in `build/`; the old root solution was tied to the original local project layout and is not the supported build entry point. You can also open the repository folder in Visual Studio as a CMake project.
 
-1. Clone or download this repository.
-2. Open `blue-fruit.slnx` in Visual Studio.
-3. Select the `Debug` or `Release` configuration and the `x64` platform.
-4. Build and run the `blue-fruit` project.
+The graphical demo does not include game assets. Optional scene and archive files are not required to render the test triangle.
 
-The project requires a compatible Windows development environment and the dependencies included or configured in the repository.
+### Linux (portable modules only)
 
-## Project Status
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
 
-**Early development — experimental engine foundation.**
+The Win32/OpenGL application is not supported on Linux at this stage. The portable test exercises vector maths, VFS mounting, and basic scene parsing.
 
-The current focus is establishing the engine's core systems and integrating the rendering and GUI foundations needed for future editor development.
+## Dependencies and licenses
 
-Features and architecture may change as development progresses.
+The engine source is licensed under the [MIT License](LICENSE). CMake downloads pinned versions of the following libraries on Windows:
 
-## License
+| Dependency | Pinned version | Purpose |
+| --- | --- | --- |
+| [GLAD](https://github.com/Dav1dde/glad/tree/v2.0.8) | 2.0.8 | OpenGL 3.3 function loader generation |
+| [Dear ImGui](https://github.com/ocornut/imgui/tree/v1.91.9b) | 1.91.9b | Immediate-mode editor GUI |
+| [Jinja2](https://pypi.org/project/Jinja2/3.1.6/) / [MarkupSafe](https://pypi.org/project/MarkupSafe/3.0.2/) | 3.1.6 / 3.0.2 | Build-time Python dependencies for GLAD |
 
-The project's license has not yet been specified. Third-party dependencies remain subject to their respective licenses.
+See [third-party notices](THIRD_PARTY_NOTICES.md) for license details. The Windows SDK and system OpenGL library are provided by the development environment.
+
+## Status
+
+Experimental foundation, actively developed. Build checks do not replace testing the rendered output on a physical GPU.

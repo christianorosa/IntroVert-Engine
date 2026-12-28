@@ -1,6 +1,6 @@
 
 #include "graphics.h"
-#include <../../../../../blue-fruit/external/glad/include/glad/gl.h>
+#include <glad/gl.h>
 
 #include <windows.h>
 
@@ -675,3 +675,4 @@ namespace Graphics
         ReleaseResources();
     }
 }
+

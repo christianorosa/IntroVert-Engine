@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../input/include/Input.h"
+#include "../../input/include/input.h"
 #include <windows.h>
 
 namespace Core
@@ -16,3 +16,4 @@ namespace Core
     int GetTargetFPS();
 
 }
+

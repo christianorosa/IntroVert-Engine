@@ -2,7 +2,7 @@
 
 #include "../../data/include/sceneLoader.h"
 #include "../../graphics/graphics.h"
-#include "../../input/include/Input.h"
+#include "../../input/include/input.h"
 
 #include <windows.h>
 #include <cmath>

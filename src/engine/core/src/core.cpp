@@ -5,7 +5,7 @@
 #include "../../time/include/time.h"
 #include "../../graphics/graphics.h"
 #include "../../game/include/game.h"
-#include "../../input/include/Input.h"
+#include "../../input/include/input.h"
 #include "../../../editor/gui/include/imguiLayer.h"
 
 #include <windows.h>
@@ -192,3 +192,4 @@ namespace Core
         return g_TargetFPS;
     }
 }
+

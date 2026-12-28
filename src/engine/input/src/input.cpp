@@ -1,4 +1,4 @@
-#include "../include/Input.h"
+#include "../include/input.h"
 
 #include <windows.h>
 

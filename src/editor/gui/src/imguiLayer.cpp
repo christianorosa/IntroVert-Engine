@@ -2,11 +2,11 @@
 #include "../include/imguiLayer.h"
 
 #include <windows.h>
-#include <../../../../blue-fruit/external/glad/include/glad/gl.h>
+#include <glad/gl.h>
 #include <cstdio>
-#include "../../../../external/imgui/imgui.h"
-#include <../../../../external/imgui/backends/imgui_impl_win32.h>
-#include <../../../../external/imgui/backends/imgui_impl_opengl3.h>
+#include <imgui.h>
+#include <backends/imgui_impl_win32.h>
+#include <backends/imgui_impl_opengl3.h>
 
 #include "../../../engine/window/include/thewindow.h"
 
@@ -68,8 +68,8 @@ namespace ImGuiLayer
         {
             char message[256];
 
-            sprintf_s(
-                message,
+            std::snprintf(
+                message, sizeof(message),
                 "OpenGL activo. Version: %s\n",
                 reinterpret_cast<const char*>(version));
 
@@ -130,3 +130,4 @@ namespace ImGuiLayer
         s_Initialized = false;
     }
 }
+

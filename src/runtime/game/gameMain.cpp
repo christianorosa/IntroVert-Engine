@@ -3,6 +3,7 @@
 #include "../../engine/core/include/core.h"
 #include "../../engine/game/include/game.h"
 #include <filesystem>
+#include <cstdio>
 #include <windows.h>
 
 int main()

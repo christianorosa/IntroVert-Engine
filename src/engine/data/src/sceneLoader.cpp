@@ -75,7 +75,7 @@ namespace sceneLoader
             float y = 0.0f;
             float z = 0.0f;
 
-            const int result = sscanf_s(
+            const int result = std::sscanf(
                 json.c_str() + pos,
                 "[%f, %f, %f]",
                 &x,
@@ -113,7 +113,7 @@ namespace sceneLoader
 
             pos++;
 
-            return sscanf_s(
+            return std::sscanf(
                 json.c_str() + pos,
                 "%f",
                 &value
@@ -138,7 +138,7 @@ namespace sceneLoader
             int g = 255;
             int b = 255;
 
-            const int result = sscanf_s(
+            const int result = std::sscanf(
                 json.c_str() + pos,
                 "[%d, %d, %d]",
                 &r,

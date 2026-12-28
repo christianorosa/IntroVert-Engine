@@ -2,8 +2,8 @@
 #include <windows.h>
 #include "../include/thewindow.h"
 #include "../../graphics/graphics.h"
-#include <../../../../blue-fruit/external/imgui/imgui.h>
-#include <../../../../blue-fruit/external/imgui/backends/imgui_impl_win32.h>
+#include <imgui.h>
+#include <backends/imgui_impl_win32.h>
 
 // Declaración en el ámbito global.
 // No debe estar dentro de namespace Window.
