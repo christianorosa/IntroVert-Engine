@@ -6,7 +6,7 @@
 
 namespace Editor::ViewportPanel
 {
-    namespace { Graphics::Framebuffer s_Framebuffer; bool s_Navigating = false; }
+    namespace { Graphics::Framebuffer s_Framebuffer; bool s_Navigating = false; bool s_ShowGrid = true; bool s_ShowAxes = true; }
 
     void Render(EditorContext& context)
     {
@@ -15,6 +15,9 @@ namespace Editor::ViewportPanel
         {
             if (ImGui::Button("Reset Camera"))
                 context.camera.Reset();
+            ImGui::Checkbox("Grid", &s_ShowGrid);
+            ImGui::SameLine();
+            ImGui::Checkbox("Axes", &s_ShowAxes);
             const auto position = context.camera.GetPosition();
             ImGui::Text("Camera: %.2f, %.2f, %.2f", position.x, position.y, position.z);
             bool navigating = false;
@@ -27,6 +30,7 @@ namespace Editor::ViewportPanel
                         const auto projection = context.camera.GetProjectionMatrix(
                             static_cast<float>(static_cast<int>(size.x)) / static_cast<int>(size.y));
                         Graphics::SceneRenderer::Render(context.scene, view, projection);
+                        Graphics::SceneRenderer::RenderGrid(view, projection, s_ShowGrid, s_ShowAxes);
                     }))
                 {
                     ImGui::Image(static_cast<ImTextureID>(s_Framebuffer.GetColorTexture()),

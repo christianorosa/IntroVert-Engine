@@ -82,7 +82,7 @@ namespace Graphics
         glDisable(GL_SCISSOR_TEST);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_fbo);
         glViewport(0, 0, m_width, m_height);
-        Graphics::Clear(0.08f, 0.09f, 0.11f, 1.0f);
+        Graphics::Clear(0.035f, 0.055f, 0.04f, 1.0f);
         drawScene();
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
         glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);

@@ -5,6 +5,8 @@
 namespace
 {
     GLuint program = 0, vao = 0, vbo = 0;
+    GLuint gridVAO = 0, gridVBO = 0;
+    GLint gridCount = 0;
     GLint mvpLocation = -1, colorLocation = -1;
     GLuint CompileShader(GLenum type, const char* source)
     {
@@ -219,6 +221,38 @@ namespace Graphics::SceneRenderer
         glEnableVertexAttribArray(1);
         glBindVertexArray(oldVAO);
         glBindBuffer(GL_ARRAY_BUFFER, oldBuffer);
+        // Position and shade use the same vertex format as the cube.
+        float lines[ (40 * 4 + 6) * 4 ]{};
+        int count = 0;
+        const auto vertex = [&](float x, float y, float z)
+        {
+            lines[count++] = x; lines[count++] = y;
+            lines[count++] = z; lines[count++] = 1.0f;
+        };
+        for (int i = -10; i <= 10; ++i)
+        {
+            if (i == 0) continue;
+            const float p = static_cast<float>(i);
+            vertex(p, 0, -10); vertex(p, 0, 10);
+            vertex(-10, 0, p); vertex(10, 0, p);
+        }
+        gridCount = count / 4;
+        vertex(-10, 0, 0); vertex(10, 0, 0);
+        vertex(0, 0, 0); vertex(0, 10, 0);
+        vertex(0, 0, -10); vertex(0, 0, 10);
+        glGenVertexArrays(1, &gridVAO);
+        glGenBuffers(1, &gridVBO);
+        if (!gridVAO || !gridVBO) { Shutdown(); return false; }
+        glBindVertexArray(gridVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, gridVBO);
+        glBufferData(GL_ARRAY_BUFFER, count * sizeof(float), lines, GL_STATIC_DRAW);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
+            reinterpret_cast<const void*>(3 * sizeof(float)));
+        glEnableVertexAttribArray(1);
+        glBindVertexArray(oldVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, oldBuffer);
         return true;
     }
 
@@ -250,8 +284,42 @@ namespace Graphics::SceneRenderer
         if (cull) glEnable(GL_CULL_FACE);
     }
 
+    void RenderGrid(const IntroVert::Matrix4x4& view,
+        const IntroVert::Matrix4x4& projection, bool grid, bool axes)
+    {
+        if (!program || !gridVAO || (!grid && !axes)) return;
+        GLint oldProgram = 0, oldVAO = 0;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &oldVAO);
+        glUseProgram(program);
+        glBindVertexArray(gridVAO);
+        IntroVert::Matrix4x4 vp;
+        vp.Multiple(projection, view);
+        glUniformMatrix4fv(mvpLocation, 1, GL_FALSE, vp.matrix);
+        if (grid)
+        {
+            glUniform3f(colorLocation, 0.16f, 0.30f, 0.20f);
+            glDrawArrays(GL_LINES, 0, gridCount);
+        }
+        if (axes)
+        {
+            glUniform3f(colorLocation, 0.85f, 0.22f, 0.22f);
+            glDrawArrays(GL_LINES, gridCount, 2);
+            glUniform3f(colorLocation, 0.22f, 0.85f, 0.35f);
+            glDrawArrays(GL_LINES, gridCount + 2, 2);
+            glUniform3f(colorLocation, 0.25f, 0.48f, 0.95f);
+            glDrawArrays(GL_LINES, gridCount + 4, 2);
+        }
+        glBindVertexArray(oldVAO);
+        glUseProgram(oldProgram);
+    }
+
     void Shutdown()
     {
+        if (gridVBO) glDeleteBuffers(1, &gridVBO);
+        if (gridVAO) glDeleteVertexArrays(1, &gridVAO);
+        gridVBO = gridVAO = 0;
+        gridCount = 0;
         if (vbo) glDeleteBuffers(1, &vbo);
         if (vao) glDeleteVertexArrays(1, &vao);
         if (program) glDeleteProgram(program);

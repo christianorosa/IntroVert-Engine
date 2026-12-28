@@ -41,7 +41,7 @@ namespace Core
                 *inst,
                 800,
                 600,
-                L"IntroVert Engine"))
+                L"introVert Engine - by: Christian Orosa"))
         {
             OutputDebugStringA(
                 "ERROR: no se pudo crear la ventana.\n");

@@ -1,5 +1,6 @@
 
 #include "../include/imguiLayer.h"
+#include "../include/editorTheme.h"
 
 #include <windows.h>
 #include <glad/gl.h>
@@ -27,7 +28,7 @@ namespace ImGuiLayer
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
-        ImGui::StyleColorsDark();
+        EditorTheme::ApplyMatrix();
 
         HWND hwnd = Window::GetHandle();
 
