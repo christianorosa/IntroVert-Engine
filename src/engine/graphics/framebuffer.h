@@ -1,5 +1,6 @@
 #pragma once
 #include <glad/gl.h>
+#include <functional>
 
 namespace Graphics
 {
@@ -13,7 +14,7 @@ namespace Graphics
 
         bool Resize(int width, int height);
         void Destroy();
-        bool RenderPreview() const;
+        bool Render(const std::function<void()>& drawScene) const;
         GLuint GetColorTexture() const { return m_color; }
 
     private:

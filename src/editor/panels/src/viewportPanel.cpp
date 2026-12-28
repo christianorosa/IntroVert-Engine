@@ -2,6 +2,7 @@
 #include "../../../engine/graphics/framebuffer.h"
 #include "../../include/editorContext.h"
 #include <imgui.h>
+#include "../../../engine/graphics/sceneRenderer.h"
 
 namespace Editor::ViewportPanel
 {
@@ -21,7 +22,12 @@ namespace Editor::ViewportPanel
             if (size.x >= 1.0f && size.y >= 1.0f)
             {
                 if (s_Framebuffer.Resize(static_cast<int>(size.x), static_cast<int>(size.y)) &&
-                    s_Framebuffer.RenderPreview())
+                    s_Framebuffer.Render([&] {
+                        const auto view = context.camera.GetViewMatrix();
+                        const auto projection = context.camera.GetProjectionMatrix(
+                            static_cast<float>(static_cast<int>(size.x)) / static_cast<int>(size.y));
+                        Graphics::SceneRenderer::Render(context.scene, view, projection);
+                    }))
                 {
                     ImGui::Image(static_cast<ImTextureID>(s_Framebuffer.GetColorTexture()),
                         size, ImVec2(0, 1), ImVec2(1, 0));

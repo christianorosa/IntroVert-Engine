@@ -6,6 +6,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <cstdio>
+#include "../../engine/graphics/sceneRenderer.h"
 
 namespace Editor
 {
@@ -55,6 +56,8 @@ namespace Editor
         if (!ImGui::GetCurrentContext())
             return false;
         s_Context = EditorContext{};
+        if (!Graphics::SceneRenderer::Init())
+            return false;
         s_Initialized = true;
         return true;
     }
@@ -96,6 +99,7 @@ namespace Editor
     void Shutdown()
     {
         ViewportPanel::Shutdown();
+        Graphics::SceneRenderer::Shutdown();
         s_Context = EditorContext{};
         s_ResetLayout = false;
         s_Initialized = false;
